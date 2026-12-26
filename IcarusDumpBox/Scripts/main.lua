@@ -1,0 +1,153 @@
+-- IcarusDumpBox
+-- Gives every storage box a label and a type (normal container, input box or sorted box), set
+-- inside the box's own window. An input box sorts its items into the sorted boxes around it.
+-- The label and type also show in the game's own panel when a player points at the box.
+-- The server keeps all of it, does the sorting and shares it with every player who has the
+-- mod, so the same mod folder goes on the players' PCs and on the server.
+
+local Tracker = require("tracker")
+local UI = require("ui")
+local Store = require("store")
+local Panel = require("panel")
+local Items = require("items")
+local LookAt = require("lookat")
+local Sounds = require("sounds")
+local Box = require("box")
+local Contents = require("contents")
+local Client = require("client")
+local Server = require("server")
+local Sorter = require("sorter")
+
+local LOOK_SECONDS = 0.1        -- how often to check what the player points at
+local START_MS = 1000
+local OPEN_REFRESH, LOOK_REFRESH = 1, 2     -- seconds between asking the server again
+local CLOSED_SECONDS = 0.2      -- a window that is gone this long is closed
+local ESC_SECONDS = 0.2         -- Esc and what it does to the window arrive this close together
+
+local function log(msg) print("[IcarusDumpBox] " .. msg .. "\n") end
+for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, require("fonts") }) do part.log = log end
+
+local source = debug.getinfo(1, "S").source:gsub("^@", "")
+Store.folder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "."
+
+local valid = UI.valid
+
+-- The engine object lives as long as the game, so it is safe to keep. Everything else is
+-- looked up again on each use, because the game frees objects on its own.
+-- A dedicated server has no local player, so there only the server half does anything.
+local engine = nil
+local function localController()
+    if not valid(engine) then engine = FindFirstOf("GameEngine") end
+    if not valid(engine) then return nil end
+    local ok, pc = pcall(function() return engine.GameViewport.GameInstance.LocalPlayers[1].PlayerController end)
+    return ok and valid(pc) and pc or nil
+end
+
+local world = nil
+local pointed = nil             -- path of the box the player points at
+local nextLook = 0
+local opened = nil              -- the box whose window is open: { path, goneAt }
+local typed = nil               -- the label being typed: { path, text, doneAt }
+local escaped, escapedAt = false, -1
+
+-- Saves a label once the player is done with it: after Enter, a click elsewhere, or closing the
+-- box. Esc leaves the old label.
+local function updateTyping(pc, open, now)
+    local path = open and UI.pathOf(open.actor)
+    local text = open and Panel.typing(open)
+    if text and not (typed and typed.path ~= path) then
+        typed = { path = path, text = text }
+        return
+    end
+    if not typed then return end
+    typed.doneAt = typed.doneAt or now
+    if now - escapedAt <= ESC_SECONDS then typed = nil; return end
+    if now - typed.doneAt < ESC_SECONDS then return end
+    local box, label = Client.get(typed.path), Store.clean(typed.text)
+    if box and box.label ~= label then Client.change(pc, typed.path, "label", label, now) end
+    typed = nil
+end
+
+local function updateWindow(pc, open, now)
+    local path = UI.pathOf(open.actor)
+    Client.watch(pc, path, now, OPEN_REFRESH)
+    local keepLabel = typed ~= nil and typed.path == path
+    local box = Client.get(path)
+    for _, click in ipairs(Panel.update(open, box, Client.noServer(now), keepLabel)) do
+        local verb, value = click[1], click[2]
+        Sounds.play(pc, verb == "drop" and Sounds.REMOVE or Sounds.CLICK)
+        if verb ~= "type" or value ~= box.type then Client.change(pc, path, verb, value, now) end
+    end
+end
+
+-- Tells the server when the player is done with a box, because that is when it sorts.
+local function updateClosing(pc, open, now)
+    local path = open and UI.pathOf(open.actor)
+    if opened and path ~= opened.path then
+        opened.goneAt = opened.goneAt or now
+        if not path and now - opened.goneAt < CLOSED_SECONDS then return end
+        local box = Client.get(opened.path)
+        if box and box.type ~= "normal" then Client.change(pc, opened.path, "close", nil, now) end
+        opened = nil
+    end
+    if path then opened = { path = path } end
+end
+
+local function updateLook(pc, now)
+    local pawn = pc.Pawn
+    -- Menus, inventory and other windows show the mouse cursor.
+    if not valid(pawn) or pc.bShowMouseCursor then return LookAt.hide() end
+    if now >= nextLook then
+        nextLook = now + LOOK_SECONDS
+        local target = LookAt.target(pawn)
+        pointed = target and Box.is(target) and UI.pathOf(target) or nil
+    end
+    if not UI.find(pointed) then return LookAt.hide() end
+    Client.watch(pc, pointed, now, LOOK_REFRESH)
+    local box = Client.get(pointed)
+    if not box or (box.label == "" and box.type == "normal") then return LookAt.hide() end
+    LookAt.show(pointed, box)
+end
+
+local lastError = {}
+local function try(what, fn, ...)
+    local ok, result = pcall(fn, ...)
+    if ok then return result end
+    local err = tostring(result)
+    if lastError[what] ~= err then lastError[what] = err; log(what .. ": " .. err) end
+end
+
+local function tick()
+    local pc = localController()
+    if not pc then return end
+    local w, now = pc:GetWorld(), os.clock()
+    local address = valid(w) and w:GetAddress() or nil
+    if address ~= world then
+        world, pointed, opened, typed = address, nil, nil, nil
+        Client.forget()
+        if address then Panel.onWorld(); LookAt.onWorld() end
+    end
+    if not address then return end
+    if escaped then escaped, escapedAt = false, now end
+
+    local open = try("container window", Panel.open)
+    try("label", updateTyping, pc, open, now)
+    if open then try("box settings", updateWindow, pc, open, now) end
+    try("closing", updateClosing, pc, open, now)
+    try("pointing", updateLook, pc, now)
+end
+
+Client.start()
+LoopInGameThreadWithDelay(START_MS, function() Server.start(); LookAt.start() end)
+local function safeTick() try("tick", tick) end
+if EngineTickAvailable then
+    LoopInGameThreadAfterFrames(1, safeTick)
+else
+    LoopInGameThreadWithDelay(16, safeTick)
+end
+
+-- Runs outside the game thread, so it only leaves a mark for the next tick.
+-- A dedicated server may have no keyboard to listen to.
+pcall(RegisterKeyBind, Key.ESCAPE, function() escaped = true end)
+
+log("loaded")

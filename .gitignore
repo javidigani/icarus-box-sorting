@@ -1,0 +1,5 @@
+# Players' own labels
+boxes_*.txt
+boxes_*.txt.new
+results.txt
+*.zip
