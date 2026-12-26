@@ -2,6 +2,8 @@
 
 An auto-sort mod for crates, chests and other storage in the Steam game **Icarus**, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Label your boxes, drop your loot in one of them, and it sorts itself into the right ones.
 
+**For players who love Icarus but can't play it every day.** These mods don't play the game for you. They get you back into it faster. This one helps you **find your things**. It leaves out food storage, animals and crafting on purpose, because looking after those is part of the game.
+
 - Gives crates, cupboards and other storage a label and a type: normal container, input box or sorted box.
 - Sorts an input box into the sorted boxes around it when you close it.
 - Shows the label when you point at a box from close by.
