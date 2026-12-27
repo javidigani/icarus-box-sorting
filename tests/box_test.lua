@@ -3,13 +3,11 @@
 local SCRIPTS = "IcarusDumpBox/Scripts/"
 package.path = SCRIPTS .. "?.lua;" .. package.path
 
-local objects, nextId, logs, notify, keys, hooks = {}, 0, {}, {}, {}, {}
+local objects, nextId, logs, notify, hooks = {}, 0, {}, {}, {}
 function print(s) logs[#logs + 1] = s end
 local function str(s) return { ToString = function() return s end } end
 function FText(s) return str(s) end
 function FName(s) return str(s) end
-Key = { ESCAPE = 27 }
-function RegisterKeyBind(k, f) keys[k] = f end
 function NotifyOnNewObject(_, f) notify[#notify + 1] = f end
 function StaticFindObject(p) return objects[p] end
 function FindAllOf(name)
@@ -295,18 +293,23 @@ s = openChest(crate); step(2); column = s.InventoryVertBox
 local f = type(column, "  Ore\tdrop é  "); step(12)
 eq(f.text, "  Ore\tdrop é  ", "nothing touches the text while typing")
 f.focus = false; step(3)
-eq(f.text, "Ore drop é", "saved and tidied after Enter")
+eq(f.text, "Ore drop é", "saved and tidied after leaving the field")
 check(selected(column, "INPUT BOX"), "label change keeps the type")
-type(column, "Wrong"); step(); keys[27](); f.focus = false; step(3)
-eq(f.text, "Ore drop é", "Esc brings the old label back")
-type(column, "Wrong"); step(); closeChest(s); keys[27](); step(3)
-check(not read(FILE):find("Wrong"), "Esc that closes the box saves nothing")
+type(column, "Ore"); step()
+check(not read(FILE):find("\tOre\t", 1, true), "not saved in the middle of typing")
+closeChest(s); step()
+check(read(FILE):find("\tOre\t", 1, true), "closing the box right after typing saves the label"); step(2)
 eq(holds(crate), "Item_Wood50", "closing the box again sorts it"); eq(holds(near), "Item_Cooked_Meat28", "into the box that takes it")
 
 s = openChest(crate); step(2); column = s.InventoryVertBox
 check(texts(column):find("Last sort: 1 stack moved, 1 stayed", 1, true), "tells what the last sort did")
 type(column, "Drop ä"); step(); closeChest(s); step(3)
 check(read(FILE):find("Drop ä", 1, true), "closing the box keeps a typed label")
+s = openChest(crate); step(2); column = s.InventoryVertBox
+f = type(column, "Drop ö"); step(6)
+check(f.focus and read(FILE):find("\tDrop ö\t", 1, true), "a pause in typing saves the label, still in the field")
+eq(f.text, "Drop ö", "and leaves the text alone")
+f.text = "Drop ä"; step(); closeChest(s); step(3)
 title, about = point(crate)
 eq(title, "DROP Ä (SMALL WOOD CRATE)", "label before the game's name")
 gameWrites("SMALL WOOD CRATE"); hooks.UpdateToolTip(param(tooltip))
@@ -398,7 +401,9 @@ eq(title .. "|" .. about, "SPARE (SMALL WOOD CRATE)|A modest crate.", "labeled n
 s = openChest(crate2); step(2); column = s.InventoryVertBox
 f = type(column, string.rep("é", 40)); step(); f.focus = false; step(3)
 eq(f.text, string.rep("é", 24), "long labels are cut at 24 characters")
-s.LinkedActor = crate; step(2)
+f.focus = true; step(2); s.LinkedActor = crate; step(8)
+check(select(2, read(FILE):gsub("\tDrop ä\t", "")) == 1, "text left in the field isn't saved for the next box")
+f.focus = false; step(2)
 eq(f.text, "Drop ä", "same window, other box"); check(selected(column, "INPUT BOX"), "with its type")
 s.LinkedActor = buffalo; step(2)
 eq(column.kids[2].visible, 1, "hidden for things that aren't boxes")

@@ -132,7 +132,7 @@ function UI.field(tree, hint, size)
         style.ColorAndOpacity.ColorUseRule = 0
         local c = style.ColorAndOpacity.SpecifiedColor
         c.R, c.G, c.B, c.A = UI.CREAM.R, UI.CREAM.G, UI.CREAM.B, UI.CREAM.A
-        field.RevertTextOnEscape = true
+        field.RevertTextOnEscape = false    -- Esc closes the box and keeps what was typed
     end)
     if not ok then UI.log("text field not fully styled: " .. tostring(err)) end
     field:SetHintText(FText(hint))

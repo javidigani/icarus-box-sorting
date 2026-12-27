@@ -22,7 +22,7 @@ local LOOK_SECONDS = 0.1        -- how often to check what the player points at
 local START_MS = 1000
 local OPEN_REFRESH, LOOK_REFRESH = 1, 2     -- seconds between asking the server again
 local CLOSED_SECONDS = 0.2      -- a window that is gone this long is closed
-local ESC_SECONDS = 0.2         -- Esc and what it does to the window arrive this close together
+local TYPING_PAUSE = 0.7        -- a label is saved when the player stops typing for this long
 
 local function log(msg) print("[IcarusDumpBox] " .. msg .. "\n") end
 for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, require("fonts") }) do part.log = log end
@@ -47,25 +47,33 @@ local world = nil
 local pointed = nil             -- path of the box the player points at
 local nextLook = 0
 local opened = nil              -- the box whose window is open: { path, goneAt }
-local typed = nil               -- the label being typed: { path, text, doneAt }
-local escaped, escapedAt = false, -1
+local typed = nil               -- the label being typed: { path, text, changedAt, kept = the text that needs no saving }
 
--- Saves a label once the player is done with it: after Enter, a click elsewhere, or closing the
--- box. Esc leaves the old label.
+local function saveLabel(pc, now)
+    if typed.text == typed.kept then return end
+    local box, label = Client.get(typed.path), Store.clean(typed.text)
+    if not box then return end
+    typed.kept = typed.text
+    if box.label ~= label then Client.change(pc, typed.path, "label", label, now) end
+end
+
+-- Saves a label by itself: after a short pause in typing, and at once when the player leaves the
+-- text field or closes the box in any way.
 local function updateTyping(pc, open, now)
     local path = open and UI.pathOf(open.actor)
     local text = open and Panel.typing(open)
-    if text and not (typed and typed.path ~= path) then
-        typed = { path = path, text = text }
-        return
+    if typed and (not text or typed.path ~= path) then
+        saveLabel(pc, now)
+        -- The same window can go on to another box. What is in the field belongs to the old one.
+        typed = text and { path = path, text = text, changedAt = now, kept = text } or nil
+    elseif text and not typed then
+        local box = Client.get(path)
+        typed = { path = path, text = text, changedAt = now, kept = box and box.label or text }
+    elseif text and text ~= typed.text then
+        typed.text, typed.changedAt = text, now
+    elseif text and now - typed.changedAt >= TYPING_PAUSE then
+        saveLabel(pc, now)
     end
-    if not typed then return end
-    typed.doneAt = typed.doneAt or now
-    if now - escapedAt <= ESC_SECONDS then typed = nil; return end
-    if now - typed.doneAt < ESC_SECONDS then return end
-    local box, label = Client.get(typed.path), Store.clean(typed.text)
-    if box and box.label ~= label then Client.change(pc, typed.path, "label", label, now) end
-    typed = nil
 end
 
 local function updateWindow(pc, open, now)
@@ -128,7 +136,6 @@ local function tick()
         if address then Panel.onWorld(); LookAt.onWorld() end
     end
     if not address then return end
-    if escaped then escaped, escapedAt = false, now end
 
     local open = try("container window", Panel.open)
     try("label", updateTyping, pc, open, now)
@@ -145,9 +152,5 @@ if EngineTickAvailable then
 else
     LoopInGameThreadWithDelay(16, safeTick)
 end
-
--- Runs outside the game thread, so it only leaves a mark for the next tick.
--- A dedicated server may have no keyboard to listen to.
-pcall(RegisterKeyBind, Key.ESCAPE, function() escaped = true end)
 
 log("loaded")

@@ -64,7 +64,7 @@ There are no keys. Everything is in the window of a [supported container](#suppo
 
 | Setting | What it does |
 | --- | --- |
-| Label | Click the text field and write what the box is for, up to 24 characters. Enter, a click elsewhere, or closing the box saves it. Esc doesn't. The mod never makes up a label. |
+| Label | Click the text field and write what the box is for, up to 24 characters. It saves by itself when you stop typing, click elsewhere or close the box. The mod never makes up a label. |
 | Type | Normal container (default), input box or sorted box. You can have several of each. Changing the type never moves anything. |
 | Sort when I close this box | Input box: on by default. Turn it off to sort only with the button. |
 | SORT NOW | Input box: sorts right away. The window shows how the last sort went. |
