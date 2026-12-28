@@ -289,6 +289,22 @@ eq(icons, 1, "with the item's icon")
 closeChest(s); step(3)
 eq(holds(crate), "Item_Cooked_Meat17 Item_Wood50", "still nothing moved")
 
+-- The game makes and deletes panels all the time. Their names must not pile up until the player
+-- points at a labeled box, because looking all of them up at once froze the game for a moment.
+do
+    local current, source = tooltip, tooltip.ProjectionActor
+    lookedAt = nil; step()
+    for _ = 1, 300 do
+        newTooltip(); tooltip.ProjectionActor = source
+        objects[tooltip.path] = nil
+        step()
+    end
+    tooltip = current
+    local count = require("tracker").count("lookat")
+    check(count < 10, "names of deleted panels are dropped along the way: " .. count)
+    eq(point(crate), "INPUT BOX (SMALL WOOD CRATE)", "and the label still shows")
+end
+
 -- Pointing at a box is cheap: no inventory is read, and the panels are gone through 10 times a second.
 do
     local reads, texts, inventory, name = 0, 0, near.inv.Slots.Slots, tooltip.Name

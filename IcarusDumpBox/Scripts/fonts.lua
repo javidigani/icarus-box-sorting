@@ -13,8 +13,8 @@ local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
 
 local found = nil   -- { title = { path, face }, body = ... }
 
--- Looks through the game's text widgets once, the first time the fonts are needed.
-local function find()
+-- Looks through the game's text widgets once. all: only keep the result if every font is there.
+local function find(all)
     local list, seen = {}, {}
     for _, tb in ipairs(FindAllOf("TextBlock") or {}) do
         pcall(function()
@@ -29,15 +29,24 @@ local function find()
         end)
     end
     if #list == 0 then return end   -- the game's UI isn't loaded yet, try again next time
-    found = {}
+    local best = {}
     for use, hints in pairs(WANTED) do
         for _, hint in ipairs(hints) do
             for _, f in ipairs(list) do
-                if not found[use] and f.name:find(hint, 1, true) then found[use] = f end
+                if not best[use] and f.name:find(hint, 1, true) then best[use] = f end
             end
         end
+    end
+    if all and not (best.title and best.body) then return end
+    found = best
+    for use in pairs(WANTED) do
         Fonts.log(use .. " font: " .. (found[use] and found[use].name or "not found, using the default"))
     end
+end
+
+-- Call when a map loads: the search takes about 0.1 s, too long for when a window opens.
+function Fonts.onWorld()
+    if not found then find(true) end
 end
 
 -- Sets the font and size of a text block. use: "title" or "body".

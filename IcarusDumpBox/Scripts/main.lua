@@ -17,15 +17,17 @@ local Contents = require("contents")
 local Client = require("client")
 local Server = require("server")
 local Sorter = require("sorter")
+local Fonts = require("fonts")
 
 local LOOK_SECONDS = 0.1        -- how often to check what the player points at
 local START_MS = 1000
+local TIDY_SECONDS = 0.1        -- how often to look for the names of deleted widgets
 local OPEN_REFRESH, LOOK_REFRESH = 1, 2     -- seconds between asking the server again
 local CLOSED_SECONDS = 0.2      -- a window that is gone this long is closed
 local TYPING_PAUSE = 0.7        -- a label is saved when the player stops typing for this long
 
 local function log(msg) print("[IcarusDumpBox] " .. msg .. "\n") end
-for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, require("fonts") }) do part.log = log end
+for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, Fonts }) do part.log = log end
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 Store.folder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "."
@@ -45,7 +47,7 @@ end
 
 local world = nil
 local pointed = nil             -- path of the box the player points at
-local nextLook = 0
+local nextLook, nextTidy = 0, 0
 local opened = nil              -- the box whose window is open: { path, goneAt }
 local typed = nil               -- the label being typed: { path, text, changedAt, kept = the text that needs no saving }
 
@@ -117,7 +119,7 @@ local function updateLook(pc, now)
     LookAt.show(pointed, box)
 end
 
-local SLOW_SECONDS, MAX_SLOW_NOTES = 0.004, 40
+local SLOW_SECONDS, MAX_SLOW_NOTES = 0.008, 40
 local slowNotes = 0
 local lastError = {}
 local function try(what, fn, ...)
@@ -142,11 +144,16 @@ local function tick()
         world, pointed, opened, typed = address, nil, nil, nil
         Client.forget()
         -- The searches for what already exists take a moment, so they are done while the map loads.
-        if address then Panel.onWorld(); LookAt.onWorld() end
+        if address then Panel.onWorld(); LookAt.onWorld(); Fonts.onWorld() end
         if address and pc:HasAuthority() then Server.onWorld(address) end
     end
     if not address then return end
 
+    if now >= nextTidy then
+        nextTidy = now + TIDY_SECONDS
+        Tracker.tidy("lookat")
+        Tracker.tidy("chest")
+    end
     local open = try("container window", Panel.open)
     try("label", updateTyping, pc, open, now)
     if open then try("box settings", updateWindow, pc, open, now) end
