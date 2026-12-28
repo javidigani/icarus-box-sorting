@@ -27,12 +27,13 @@ local world = nil
 -- counts: by player, { at, box, own }: how many of each item the box held and the player carried
 -- when that player's game last asked about the box.
 local known = {}                -- { counts, waiting, result }
+local idsAdded = false
 
 -- Call when a map loads. A dedicated server has nobody to tell it, so there it runs with the
 -- first request instead.
 function Server.onWorld(address)
     if address == world then return end
-    world, known = address, {}
+    world, known, idsAdded = address, {}, false
     Tracker.seed("boxes")
 end
 
@@ -157,9 +158,22 @@ local function apply(box, verb, value)
     return true
 end
 
+-- Once per world, with the first request: by then the game has loaded all boxes.
+local function addIds(prospect)
+    if idsAdded then return end
+    idsAdded = true
+    local boxes = {}
+    Tracker.each("boxes", function(actor) boxes[#boxes + 1] = Box.identity(actor) end)
+    Store.addIds(prospect, boxes)
+end
+
 local function answer(controller, actor, request)
     Server.onWorld(controller:GetWorld():GetAddress())
     local prospect, id, path = prospectOf(controller), Box.identity(actor), UI.pathOf(actor)
+    addIds(prospect)
+    if not known[path] and Store.isReplaced(prospect, id) then
+        Server.log("a new box stands where another one was, so it starts with nothing set")
+    end
     local box, state = Store.get(prospect, id), known[path] or { counts = {} }
     known[path] = state
 

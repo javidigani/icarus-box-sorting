@@ -76,7 +76,7 @@ There are no keys. Everything is in the window of a [supported container](#suppo
 - An input box sends its items to sorted boxes within 30 m. The nearest sorted box that lists an item gets it first. Catch-all boxes come last.
 - What has no place, or doesn't fit, stays in the input box.
 - A sorted box's list starts with what is in the box, and grows when you put in something new. Food that spoils in the box doesn't get on the list.
-- A box is recognised by its kind and its place. If you pick a box up and put it somewhere else, it starts without a label. A box of the same kind in exactly the same spot gets the old settings.
+- A box keeps its settings for as long as it stands. A box you place always starts as an unlabeled normal container, also when you pick one up and place it again, or build a new one where an old one stood.
 
 To try the rules without the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
 

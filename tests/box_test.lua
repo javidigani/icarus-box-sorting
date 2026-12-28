@@ -114,6 +114,7 @@ local function slot(item, n)
 end
 local function actor(cls, x)
     local a = new(cls); a.x, a.y, a.z = x, 0, 0
+    lastUID = (lastUID or 100) + 1; a.IcarusUID = lastUID
     a.inv = new(class("Inventory")); a.inv.list = {}
     for i = 1, 4 do a.inv.list[i] = slot() end
     a.inv.Slots = { Slots = { ForEach = function(_, f) array(a.inv.list):ForEach(f) end } }
@@ -466,6 +467,37 @@ f = type(column, "  "); step(); f.focus = false; step(3)
 eq(f.text, "", "an empty label means unlabeled")
 click(column, "NORMAL CONTAINER"); closeChest(s); step(3)
 eq(select(2, read(FILE):gsub("\n", "")), 3, "a default box is not kept in the file")
+
+-- A new box in the place of a destroyed one starts with nothing set. Boxes that stay keep theirs.
+do
+    s = openChest(crate); step(2)
+    type(s.InventoryVertBox, "Old"); step(8); closeChest(s); step(3)
+    eq(point(crate), "OLD (SMALL WOOD CRATE)", "labeled")
+    local id = crate.IcarusUID
+    -- A file from before ids were saved gets them once, for the boxes that exist.
+    local data = read(FILE)
+    check(data:find("\t" .. id .. "\n", 1, true), "the id is saved")
+    local file = io.open(FILE, "wb"); file:write((data:gsub("\t[^\t\n]*\n", "\n"))); file:close()
+    package.loaded.store = nil
+    for _, m in ipairs({ "tracker", "ui", "panel", "items", "sounds", "lookat", "contents", "sorter", "fonts", "box", "protocol", "client", "server" }) do package.loaded[m] = nil end
+    notify = {}; chunk(); for _, a in ipairs({ crate, crate2, near, far }) do for _, n in ipairs(notify) do n(a) end end
+    later(); newMap()
+    eq(point(crate), "OLD (SMALL WOOD CRATE)", "settings without ids still count")
+    check(read(FILE):find("\t" .. id .. "\n", 1, true), "and get an id")
+
+    local new = actor(crateClass, crate.x)
+    objects[crate.path] = nil
+    check(new.IcarusUID ~= id, "the new box has its own id")
+    eq(point(new), "SMALL WOOD CRATE", "a new box in the same place has no label")
+    s = openChest(new); step(2)
+    check(selected(s.InventoryVertBox, "NORMAL CONTAINER"), "and no type")
+    type(s.InventoryVertBox, "New"); step(8); closeChest(s); step(3)
+    eq(point(new), "NEW (SMALL WOOD CRATE)", "it can get its own label")
+    check(not read(FILE):find("\tOld\t", 1, true), "which replaces the old one")
+    newMap(); eq(point(new), "NEW (SMALL WOOD CRATE)", "and keeps it after a map change")
+    s = openChest(new); step(2); type(s.InventoryVertBox, ""); step(8); closeChest(s); step(3)
+    crate = new
+end
 
 -- A server without the mod never answers: nothing can be set, and the window says why.
 serverHasMod = false; newMap()
