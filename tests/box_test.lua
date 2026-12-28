@@ -288,6 +288,25 @@ eq(icons, 1, "with the item's icon")
 closeChest(s); step(3)
 eq(holds(crate), "Item_Cooked_Meat17 Item_Wood50", "still nothing moved")
 
+-- Pointing at a box is cheap: no inventory is read, and the panels are gone through 10 times a second.
+do
+    local reads, texts, inventory, name = 0, 0, near.inv.Slots.Slots, tooltip.Name
+    local forEach, getText = inventory.ForEach, name.GetText
+    inventory.ForEach = function(...) reads = reads + 1; return forEach(...) end
+    name.GetText = function(...) texts = texts + 1; return getText(...) end
+    eq(point(near), "SORTED BOX (SMALL WOOD CRATE)", "a sorted box says so")
+    texts = 0
+    for _ = 1, 200 do clock = clock + 0.01; tick() end
+    check(texts > 10 and texts <= 21, "the panel is checked 10 times a second, not every frame: " .. texts)
+    gameWrites("SMALL WOOD CRATE"); clock = clock + 0.11; tick()
+    eq(tooltip.Name.text, "SORTED BOX (SMALL WOOD CRATE)", "the label comes back after the game's own text")
+    eq(reads, 0, "pointing reads no inventory")
+    local opened = openChest(near); step(2)
+    check(reads > 0, "an open box is read")
+    closeChest(opened); step(3)
+    inventory.ForEach, name.GetText = forEach, getText
+end
+
 -- Typing the label in place.
 s = openChest(crate); step(2); column = s.InventoryVertBox
 local f = type(column, "  Ore\tdrop é  "); step(12)

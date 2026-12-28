@@ -25,9 +25,12 @@ local shown = nil
 local waiting, lateReports = nil, 0     -- a box without a panel yet: { boxPath, since }
 local LATE_SECONDS, MAX_LATE_REPORTS = 0.5, 20
 local hooked, missing = false, false
+-- Going through the panels takes a moment and there can be many old ones, so not every frame.
+local SEARCH_SECONDS = 0.1
+local search = nil                      -- the last one: { boxPath, at }
 
 function LookAt.onWorld()
-    shown, waiting, missing = nil, nil, false
+    shown, waiting, missing, search = nil, nil, false, nil
     Tracker.clear("lookat")
     Tracker.seed("lookat")
 end
@@ -82,6 +85,7 @@ local function each(lines, fn, ...)
 end
 
 function LookAt.hide()
+    search = nil
     if not shown then return end
     local old = shown
     shown = nil
@@ -119,14 +123,20 @@ end
 
 -- Call every frame while the player points at a box. box: see Client.get.
 function LookAt.show(boxPath, box)
-    local panels, now = panelsFor(boxPath), os.clock()
+    local now = os.clock()
+    if search and search.boxPath == boxPath and now - search.at < SEARCH_SECONDS then return end
+    search = { boxPath = boxPath, at = now }
+    local panels = panelsFor(boxPath)
     if not next(panels) then
         if not waiting or waiting.boxPath ~= boxPath then waiting = { boxPath = boxPath, since = now } end
-        return LookAt.hide()
+        LookAt.hide()
+        search = { boxPath = boxPath, at = now }
+        return
     end
     reportLate(boxPath, now)
     if not shown or shown.boxPath ~= boxPath then
         LookAt.hide()
+        search = { boxPath = boxPath, at = now }
         shown = { boxPath = boxPath, panels = {} }
         if not LookAt.logged then LookAt.logged = true; LookAt.log("first box shown in the game's panel") end
     end

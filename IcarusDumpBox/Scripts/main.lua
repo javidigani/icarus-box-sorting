@@ -78,7 +78,7 @@ end
 
 local function updateWindow(pc, open, now)
     local path = UI.pathOf(open.actor)
-    Client.watch(pc, path, now, OPEN_REFRESH)
+    Client.watch(pc, path, now, "get", OPEN_REFRESH)
     local keepLabel = typed ~= nil and typed.path == path
     local box = Client.get(path)
     for _, click in ipairs(Panel.update(open, box, Client.noServer(now), keepLabel)) do
@@ -111,15 +111,23 @@ local function updateLook(pc, now)
         pointed = target and Box.is(target) and UI.pathOf(target) or nil
     end
     if not UI.find(pointed) then return LookAt.hide() end
-    Client.watch(pc, pointed, now, LOOK_REFRESH)
+    Client.watch(pc, pointed, now, "look", LOOK_REFRESH)
     local box = Client.get(pointed)
     if not box or (box.label == "" and box.type == "normal") then return LookAt.hide() end
     LookAt.show(pointed, box)
 end
 
+local SLOW_SECONDS, MAX_SLOW_NOTES = 0.004, 40
+local slowNotes = 0
 local lastError = {}
 local function try(what, fn, ...)
+    local start = os.clock()
     local ok, result = pcall(fn, ...)
+    local took = os.clock() - start
+    if took >= SLOW_SECONDS and slowNotes < MAX_SLOW_NOTES then
+        slowNotes = slowNotes + 1
+        log(string.format("slow: %s took %.0f ms", what, took * 1000))
+    end
     if ok then return result end
     local err = tostring(result)
     if lastError[what] ~= err then lastError[what] = err; log(what .. ": " .. err) end
@@ -133,7 +141,9 @@ local function tick()
     if address ~= world then
         world, pointed, opened, typed = address, nil, nil, nil
         Client.forget()
+        -- The searches for what already exists take a moment, so they are done while the map loads.
         if address then Panel.onWorld(); LookAt.onWorld() end
+        if address and pc:HasAuthority() then Server.onWorld(address) end
     end
     if not address then return end
 

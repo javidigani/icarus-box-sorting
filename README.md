@@ -127,6 +127,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusDumpBox]`.
 - **A container has no settings:** check that it is a [supported container](#supported-containers).
 - **Items stay in the input box:** the log has a line starting with `stayed:` that gives the reason for each stack.
 - **The window says that sorting stopped:** an item count didn't add up after a move, so the mod stopped at once. The log says why.
+- **The game stutters near your boxes:** a line starting with `slow:` names the part of this mod that took 4 ms or more. If there are none, the cause is probably something else.
 
 ## Files
 
@@ -151,9 +152,9 @@ Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, in single play
 Icarus can lag on its own, so this mod is built to stay out of the way:
 
 - **Sorting only happens when you ask for it.** It runs once when you close an input box or press SORT NOW. Nothing sorts in the background.
-- **No full-object scans during play.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod scans when a world loads or is first used, for the boxes and windows that already exist. After that the game tells it when new ones appear, and it looks them up by name. The game's fonts and item tables are each found once, the first time the settings need them.
-- **Little network traffic.** Your game asks the server about a single box, and only while you have it open (once a second) or point at it (every 2 seconds). Changes are sent when you make them.
-- **Light per-frame work.** Each frame it checks whether a box is open, and 10 times a second which box you point at. Texts change only when they are different.
+- **No full-object scans during play.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod scans when a world loads (on a dedicated server, when a box is first used), for the boxes and windows that already exist. After that the game tells it when new ones appear, and it looks them up by name. The game's fonts and item tables are each found once, the first time the settings need them.
+- **Little network traffic.** Your game asks the server about a single box, and only while you have it open (once a second) or point at it (every 2 seconds). What is inside a box is read only while it is open or being sorted. Changes are sent when you make them.
+- **Light per-frame work.** Each frame it checks whether a box is open, and 10 times a second which box you point at and whether the game's panel shows its label. Texts change only when they are different.
 - **Nothing extra to load.** Icons, fonts and sounds are the game's own. The settings file is written only when a setting or a list changes.
 
 It has not been measured on a busy dedicated server yet.

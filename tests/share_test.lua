@@ -53,7 +53,7 @@ local function player()
 end
 local function deliver() local q = queue; queue = {}; for _, f in ipairs(q) do f() end end
 local a, b = player(), player()
-local function run(n) for _ = 1, n do now = now + 0.1; a.client.watch(a.pc, "/crate", now, 2); b.client.watch(b.pc, "/crate", now, 2); deliver() end end
+local function run(n) for _ = 1, n do now = now + 0.1; a.client.watch(a.pc, "/crate", now, "get", 2); b.client.watch(b.pc, "/crate", now, "get", 2); deliver() end end
 
 local checks = 0
 local function eq(got, want, what)

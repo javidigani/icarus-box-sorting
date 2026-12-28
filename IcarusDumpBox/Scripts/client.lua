@@ -38,8 +38,8 @@ local function sendChange(pc, path, change, now)
 end
 
 -- Keeps a box that is in use up to date, asking again every so many seconds for what others
--- changed. Call every frame while it is in use.
-function Client.watch(pc, path, now, seconds)
+-- changed. Call every frame while it is in use. verb: "look" or "get", see protocol.lua.
+function Client.watch(pc, path, now, verb, seconds)
     local box = entry(path)
     firstAsk = firstAsk or now
     local late = {}
@@ -55,9 +55,9 @@ function Client.watch(pc, path, now, seconds)
         end
     end
     if next(box.changes) then return end
-    if not box.askedAt or now - box.askedAt >= seconds then
-        box.askedAt = now
-        send(pc, path, "get")
+    if not box.askedAt or now - box.askedAt >= seconds or box.asked == "look" and verb == "get" then
+        box.askedAt, box.asked = now, verb
+        send(pc, path, verb)
     end
 end
 
