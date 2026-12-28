@@ -29,7 +29,7 @@ local function game()
     return g
 end
 
-local FILE = "IcarusDumpBox/boxes_P.txt"
+local FILE = "IcarusDumpBox_boxes_P.txt"
 os.remove(FILE)
 local server = game(); server.store.folder = "IcarusDumpBox"; server.server.start()
 local queue, now, lose = {}, 0, false

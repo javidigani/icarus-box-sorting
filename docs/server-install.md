@@ -11,4 +11,4 @@ Do this after labels and sorting work in a single-player prospect. Nobody can pl
 7. Open `ue4ss\UE4SS.log` and look for `[IcarusDumpBox] ready to keep boxes`.
 8. Join with the mod on your PC and label a box. A friend with the mod should see the same label.
 
-To undo it, stop the server, delete the `IcarusDumpBox` folder and start the server again. If something goes wrong, `ue4ss\UE4SS.log` on the server says what.
+To undo it, stop the server, delete the `IcarusDumpBox` folder and start the server again. The labels stay in the `IcarusDumpBox_boxes_*.txt` files in `ue4ss\Mods`. If something goes wrong, `ue4ss\UE4SS.log` on the server says what.

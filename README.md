@@ -10,7 +10,7 @@ An auto-sort mod for crates, chests and other storage in the Steam game **Icarus
 - Is set up inside the boxes' own windows, with no signs and no hotkeys.
 - Shares labels and types with every player on the server who has the mod.
 
-It moves items only out of input boxes, with the game's own transfer. It does not change any game file or edit your save. Its settings are kept in a text file in the mod's own folder.
+It moves items only out of input boxes, with the game's own transfer. It does not change any game file or edit your save. Its settings are kept in text files of its own in `ue4ss\Mods`, one for each prospect.
 
 **Status:** labels, box types and sorting work in single player. A dedicated server and playing with others have not been tried in the game yet.
 
@@ -30,8 +30,9 @@ this Windows PC, following the "Manual install" steps in its README.
    https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
    folder into Win64.
 3. Copy the IcarusDumpBox folder from the repository into Win64\ue4ss\Mods\, keeping its
-   enabled.txt file. If the folder is already there, replace only the files that come with
-   the mod and keep every boxes_*.txt file, because those hold my labels and box types.
+   enabled.txt file. If the folder is already there, copy over it and don't delete anything.
+   Keep every file with "boxes_" in its name, there and in Mods: those hold my labels and
+   box types.
 4. Only add new files or update this mod's own. Don't change, move or delete any existing
    game file, and don't touch my save data.
 5. Before each step, tell me what you will download or copy and where, and wait for my OK.
@@ -53,6 +54,12 @@ No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS
    `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusDumpBox\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
 4. Start Icarus and load into a prospect. Open a crate, and the settings are under your inventory.
+
+### Updating
+
+Close Icarus and replace the mod's folder with the new one. Labels, box types and lists are kept beside it, in the `IcarusDumpBox_boxes_*.txt` files in `ue4ss\Mods`. On a dedicated server, stop the server and do the same there.
+
+Earlier versions kept them in the mod's folder. If the old folder still has `boxes_*.txt` files, copy the new folder over the old one instead of deleting it first. Each file is moved out the first time you use a box in its prospect.
 
 ### Dedicated server
 
@@ -117,7 +124,7 @@ The list is in `IcarusDumpBox/Scripts/box.lua`.
 
 ## Uninstall
 
-Delete the `IcarusDumpBox` folder. That also deletes the labels, types and lists, so keep a copy of its `boxes_*.txt` files if you may come back. The items in your boxes stay where they are. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
+Delete the `IcarusDumpBox` folder. The labels, types and lists stay in the `IcarusDumpBox_boxes_*.txt` files beside it, in case you come back. Delete those too if you don't need them. The items in your boxes stay where they are. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
 
 ## Troubleshooting
 
@@ -138,7 +145,8 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusDumpBox]`.
 | `Scripts/items.lua`, `Scripts/sounds.lua` | The game's own item names, icons and menu sounds |
 | `Scripts/lookat.lua` | The label in the game's panel when you point at a box |
 | `Scripts/client.lua`, `Scripts/protocol.lua` | The player's half, and how it talks to the server |
-| `Scripts/server.lua`, `Scripts/store.lua` | The server's half, and saving the settings in `boxes_<prospect>.txt` |
+| `Scripts/server.lua`, `Scripts/store.lua` | The server's half, and saving the settings in `IcarusDumpBox_boxes_<prospect>.txt` |
+| `Scripts/keep.lua` | Keeps those files outside the mod's folder |
 | `Scripts/sorter.lua`, `Scripts/contents.lua` | Sorting, and reading what is in a box |
 | `Scripts/tracker.lua` | Keeps track of boxes and windows without repeated scans |
 | `docs/` | Simulation of the rules, an early sketch and the server steps, see [docs/README.md](docs/README.md) |
