@@ -20,11 +20,14 @@ local valid, find = UI.valid, UI.find
 
 Tracker.add("lookat", "/Script/UMG.UserWidget", CLASS, function(class) return class == CLASS end)
 
-local shown = nil               -- { box, panel, title, description }: which box is shown where, and the texts
-local hooked, rewrites, missing = false, 0, false
+-- What is shown: { box, boxPath, panels = { [panel's path] = { title, description } } }
+local shown = nil
+local waiting, lateReports = nil, 0     -- a box without a panel yet: { boxPath, since }
+local LATE_SECONDS, MAX_LATE_REPORTS = 0.5, 20
+local hooked, missing = false, false
 
 function LookAt.onWorld()
-    shown, missing = nil, false
+    shown, waiting, missing = nil, nil, false
     Tracker.clear("lookat")
     Tracker.seed("lookat")
 end
@@ -59,7 +62,6 @@ local function refresh(line, box)
     if not block then return end
     local text = block:GetText():ToString()
     if text ~= line.written then
-        if line.written then rewrites = rewrites + 1 end
         line.original = text
     end
     local wanted = line.compose(box, line.original)
@@ -74,25 +76,31 @@ local function restore(line)
     end
 end
 
+local function each(lines, fn, ...)
+    fn(lines.title, ...)
+    fn(lines.description, ...)
+end
+
 function LookAt.hide()
     if not shown then return end
     local old = shown
     shown = nil
-    restore(old.title)
-    restore(old.description)
+    for _, lines in pairs(old.panels) do each(lines, restore) end
 end
 
--- The game's panel for a box, or nil while there is none.
-local function panelFor(boxPath)
-    local found, others = nil, {}
+-- The game's panels for a box, by path. The game makes a new panel now and then and leaves the
+-- old ones in memory for a while, and all of them say they belong to the box the player points
+-- at. Only one is on the screen, so each of them gets the label.
+local function panelsFor(boxPath)
+    local found, others = {}, {}
     Tracker.each("lookat", function(panel)
         local source = panel.ProjectionActor
         local item = valid(source) and source.CurrentItem or nil
         if not valid(item) then return end
         local path = UI.pathOf(item)
-        if path == boxPath then found = found or panel else others[#others + 1] = path end
+        if path == boxPath then found[UI.pathOf(panel)] = panel else others[#others + 1] = path end
     end)
-    if not found and not missing then
+    if not next(found) and not missing then
         missing = true
         LookAt.log(string.format("no game panel for a box yet: %d panels, for others: %s",
             Tracker.count("lookat"), table.concat(others, ", ")))
@@ -100,23 +108,41 @@ local function panelFor(boxPath)
     return found
 end
 
+-- Notes in the log when the game's panel for a box came late.
+local function reportLate(boxPath, now)
+    if waiting and waiting.boxPath == boxPath and now - waiting.since >= LATE_SECONDS and lateReports < MAX_LATE_REPORTS then
+        lateReports = lateReports + 1
+        LookAt.log(string.format("the game's panel for a box came after %.1f s, %d panels", now - waiting.since, Tracker.count("lookat")))
+    end
+    waiting = nil
+end
+
 -- Call every frame while the player points at a box. box: see Client.get.
 function LookAt.show(boxPath, box)
-    local panel = panelFor(boxPath)
-    if not panel then return LookAt.hide() end
-    local panelPath = UI.pathOf(panel)
-    if not shown or shown.boxPath ~= boxPath or shown.panel ~= panelPath then
+    local panels, now = panelsFor(boxPath), os.clock()
+    if not next(panels) then
+        if not waiting or waiting.boxPath ~= boxPath then waiting = { boxPath = boxPath, since = now } end
+        return LookAt.hide()
+    end
+    reportLate(boxPath, now)
+    if not shown or shown.boxPath ~= boxPath then
         LookAt.hide()
-        shown = {
-            boxPath = boxPath, panel = panelPath,
-            title = { path = UI.pathOf(panel.Name), compose = LookAt.title },
-            description = { path = UI.pathOf(panel.Description), compose = LookAt.description },
-        }
+        shown = { boxPath = boxPath, panels = {} }
         if not LookAt.logged then LookAt.logged = true; LookAt.log("first box shown in the game's panel") end
     end
     shown.box = box
-    refresh(shown.title, box)
-    refresh(shown.description, box)
+    for path in pairs(shown.panels) do if not panels[path] then shown.panels[path] = nil end end
+    for path, panel in pairs(panels) do
+        local lines = shown.panels[path]
+        if not lines then
+            lines = {
+                title = { path = UI.pathOf(panel.Name), compose = LookAt.title },
+                description = { path = UI.pathOf(panel.Description), compose = LookAt.description },
+            }
+            shown.panels[path] = lines
+        end
+        each(lines, refresh, box)
+    end
 end
 
 -- The game writes its own texts again now and then. Right after that, ours go back in, so
@@ -127,9 +153,8 @@ function LookAt.start()
     RegisterHook(UPDATE, function(context)
         if not shown then return end
         local ok, err = pcall(function()
-            if UI.pathOf(context:get()) ~= shown.panel then return end
-            refresh(shown.title, shown.box)
-            refresh(shown.description, shown.box)
+            local lines = shown.panels[UI.pathOf(context:get())]
+            if lines then each(lines, refresh, shown.box) end
         end)
         if not ok and err ~= LookAt.lastError then LookAt.lastError = err; LookAt.log("error: " .. tostring(err)) end
     end)

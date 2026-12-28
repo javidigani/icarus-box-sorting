@@ -321,6 +321,19 @@ title, about = point(crate2)
 eq(title .. about, "SMALL WOOD CRATEA modest crate.", "a normal box gets the game's texts back")
 point(crate); lookedAt = nil; step(); eq(tooltip.Name.text, "SMALL WOOD CRATE", "restored when looking away")
 
+-- The game leaves old panels behind that claim the same box. The one on the screen can be any of them.
+do
+    local source, all = tooltip.ProjectionActor, { tooltip }
+    for i = 2, 6 do newTooltip(); tooltip.ProjectionActor = source; all[i] = tooltip end
+    point(crate)
+    for i, t in ipairs(all) do eq(t.Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in panel " .. i) end
+    newTooltip(); tooltip.ProjectionActor = source; step()
+    eq(tooltip.Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in a panel made while pointing")
+    lookedAt = nil; step()
+    for i, t in ipairs(all) do eq(t.Name.text, "SMALL WOOD CRATE", "restored in panel " .. i) end
+    for _, t in ipairs(all) do objects[t.path] = nil end
+end
+
 -- Sorted box: learns what a player puts in, forgets what the player takes off.
 s = openChest(near); step(2); column = s.InventoryVertBox
 give(near, 2, "Item_Wood", 3); step(8)
