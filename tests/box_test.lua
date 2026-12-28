@@ -300,8 +300,20 @@ do
         step()
     end
     tooltip = current
-    local count = require("tracker").count("lookat")
-    check(count < 10, "names of deleted panels are dropped along the way: " .. count)
+    for _, f in ipairs(notify) do f(tooltip) end
+    local lookups, findObject = 0, StaticFindObject
+    -- Here each deleted panel takes 5 ms to look up.
+    function StaticFindObject(p)
+        local o = findObject(p)
+        if not o then lookups, clock = lookups + 1, clock + 0.005 end
+        return o
+    end
+    lookedAt, tooltip.ProjectionActor.CurrentItem = crate, crate
+    local most = 0
+    for _ = 1, 40 do local before = lookups; clock = clock + 0.016; tick(); most = math.max(most, lookups - before) end
+    StaticFindObject = findObject
+    check(lookups > 0 and lookups <= 12, "deleted panels are looked up once, and only the newest: " .. lookups)
+    check(most <= 1, "at most one of them in a frame: " .. most)
     eq(point(crate), "INPUT BOX (SMALL WOOD CRATE)", "and the label still shows")
 end
 

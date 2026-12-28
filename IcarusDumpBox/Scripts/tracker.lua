@@ -6,9 +6,7 @@
 
 local Tracker = { log = function(_) end }
 
-local lists = {}   -- key -> { names = {path=true}, filter = fn, short = "ClassName", version = n, order = {path, ...}, at = n }
-
-local MANY = 20    -- more old names than this at once is worth a note, because it can cause a hitch
+local lists = {}   -- key -> { names = {path=true}, filter = fn, short = "ClassName", version = n }
 
 local function valid(o) return o ~= nil and o.IsValid ~= nil and o:IsValid() end
 
@@ -29,7 +27,6 @@ local function consider(list, obj)
     if not okP or not path or path:find("Default__", 1, true) then return end
     if not list.names[path] then
         list.names[path] = true
-        list.order[#list.order + 1] = path
         list.version = list.version + 1
         list.changedAt = os.time()
     end
@@ -38,7 +35,7 @@ end
 -- key: name of the list. classPath: native class to watch, e.g. "/Script/Icarus.BuildingBase".
 -- short: class name for the one-off seed scan. filter(className, object): optional.
 function Tracker.add(key, classPath, short, filter)
-    local list = { names = {}, filter = filter, short = short, version = 0, changedAt = 0, order = {}, at = 0 }
+    local list = { names = {}, filter = filter, short = short, version = 0, changedAt = 0 }
     lists[key] = list
     local ok, err = pcall(NotifyOnNewObject, classPath, function(obj) pcall(consider, list, obj) end)
     if not ok then Tracker.log("tracker: cannot watch " .. classPath .. ": " .. tostring(err)) end
@@ -66,27 +63,9 @@ function Tracker.each(key, fn)
     end
     if gone then
         for _, p in ipairs(gone) do list.names[p] = nil end
-        if #gone >= MANY then Tracker.log("tracker: dropped " .. #gone .. " old names from " .. key .. " at once") end
         list.version = list.version + 1
         list.changedAt = os.time()
     end
-end
-
--- Looks up one name, the next one in turn, and drops it if its object is gone. The game makes and
--- deletes some widgets all the time. Call this now and then for those, because otherwise the old
--- names pile up and the next Tracker.each has to look up all of them in one frame.
-function Tracker.tidy(key)
-    local list = lists[key]
-    local order = list and list.order
-    if not order or #order == 0 then return end
-    list.at = list.at % #order + 1
-    local path = order[list.at]
-    if list.names[path] and valid(StaticFindObject(path)) then return end
-    list.names[path] = nil
-    order[list.at] = order[#order]
-    order[#order] = nil
-    list.at = list.at - 1
-    list.version = list.version + 1
 end
 
 function Tracker.version(key) return lists[key] and lists[key].version or 0 end
@@ -97,7 +76,7 @@ function Tracker.count(key)
     return n
 end
 function Tracker.clear(key)
-    if lists[key] then lists[key].names, lists[key].order, lists[key].at = {}, {}, 0; lists[key].version = lists[key].version + 1 end
+    if lists[key] then lists[key].names = {}; lists[key].version = lists[key].version + 1 end
 end
 
 return Tracker

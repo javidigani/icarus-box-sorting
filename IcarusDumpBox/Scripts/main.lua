@@ -21,7 +21,6 @@ local Fonts = require("fonts")
 
 local LOOK_SECONDS = 0.1        -- how often to check what the player points at
 local START_MS = 1000
-local TIDY_SECONDS = 0.1        -- how often to look for the names of deleted widgets
 local OPEN_REFRESH, LOOK_REFRESH = 1, 2     -- seconds between asking the server again
 local CLOSED_SECONDS = 0.2      -- a window that is gone this long is closed
 local TYPING_PAUSE = 0.7        -- a label is saved when the player stops typing for this long
@@ -47,7 +46,7 @@ end
 
 local world = nil
 local pointed = nil             -- path of the box the player points at
-local nextLook, nextTidy = 0, 0
+local nextLook = 0
 local opened = nil              -- the box whose window is open: { path, goneAt }
 local typed = nil               -- the label being typed: { path, text, changedAt, kept = the text that needs no saving }
 
@@ -149,11 +148,6 @@ local function tick()
     end
     if not address then return end
 
-    if now >= nextTidy then
-        nextTidy = now + TIDY_SECONDS
-        Tracker.tidy("lookat")
-        Tracker.tidy("chest")
-    end
     local open = try("container window", Panel.open)
     try("label", updateTyping, pc, open, now)
     if open then try("box settings", updateWindow, pc, open, now) end
