@@ -118,7 +118,7 @@ local function updateLook(pc, now)
     LookAt.show(pointed, box)
 end
 
-local SLOW_SECONDS, MAX_SLOW_NOTES = 0.008, 40
+local SLOW_SECONDS, MAX_SLOW_NOTES = 0.008, 500
 local slowNotes = 0
 local lastError = {}
 local function try(what, fn, ...)
