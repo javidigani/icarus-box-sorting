@@ -181,9 +181,9 @@ Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, in single play
 Icarus can lag on its own, so this mod is built to stay out of the way:
 
 - **Sorting only happens when you ask for it.** It runs once when you close an input box or press SORT NOW. Nothing sorts in the background.
-- **No full-object scans during play.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod scans when a world loads (on a dedicated server, when a box is first used), for the boxes and windows that already exist. After that the game tells it when new ones appear, and it looks them up by name. Of the panels the game shows when you point at something, it only remembers the newest 12. The game's fonts are found once while a map loads, and its item tables the first time the settings need them.
+- **No full-object scans during play.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod scans when a world loads (on a dedicated server, when a box is first used), for the boxes and windows that already exist. After that the game tells it when new ones appear, and it looks them up by name. It avoids looking up windows and panels the game has deleted, because each of those lookups can take 50 ms. The game's fonts are found once while a map loads, and its item tables the first time the settings need them.
 - **Little network traffic.** Your game asks the server about a single box, and only while you have it open (once a second) or point at it (every 2 seconds). What is inside a box is read only while it is open or being sorted. Changes are sent when you make them.
-- **Light per-frame work.** Each frame it checks whether a box is open, and 10 times a second which box you point at and whether the game's panel shows its label. Texts change only when they are different.
+- **Light per-frame work.** Each frame it checks whether a box is open, and which box you point at. 10 times a second it checks whether the game's panel shows that box's label. Texts change only when they are different.
 - **Nothing extra to load.** Icons, fonts and sounds are the game's own. The settings file is written only when a setting or a list changes.
 
 It has not been measured on a busy dedicated server yet.

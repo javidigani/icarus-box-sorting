@@ -289,32 +289,28 @@ eq(icons, 1, "with the item's icon")
 closeChest(s); step(3)
 eq(holds(crate), "Item_Cooked_Meat17 Item_Wood50", "still nothing moved")
 
--- The game makes and deletes panels all the time. Their names must not pile up until the player
--- points at a labeled box, because looking all of them up at once froze the game for a moment.
+-- Looking up something the game has deleted freezes the game for a moment, so that must not happen
+-- while the player walks past boxes, or after closing one.
 do
-    local current, source = tooltip, tooltip.ProjectionActor
-    lookedAt = nil; step()
-    for _ = 1, 300 do
-        newTooltip(); tooltip.ProjectionActor = source
-        objects[tooltip.path] = nil
-        step()
-    end
-    tooltip = current
-    for _, f in ipairs(notify) do f(tooltip) end
-    local lookups, findObject = 0, StaticFindObject
-    -- Here each deleted panel takes 5 ms to look up.
+    local source, findObject, gone = tooltip.ProjectionActor, StaticFindObject, 0
     function StaticFindObject(p)
         local o = findObject(p)
-        if not o then lookups, clock = lookups + 1, clock + 0.005 end
+        if not o then gone = gone + 1 end
         return o
     end
-    lookedAt, tooltip.ProjectionActor.CurrentItem = crate, crate
-    local most = 0
-    for _ = 1, 40 do local before = lookups; clock = clock + 0.016; tick(); most = math.max(most, lookups - before) end
+    for i = 1, 60 do
+        lookedAt = nil; step(2)
+        objects[tooltip.path] = nil
+        newTooltip(); tooltip.ProjectionActor, source.Widget = source, tooltip
+        eq(point(i % 2 == 0 and crate or near), i % 2 == 0 and "INPUT BOX (SMALL WOOD CRATE)" or "SORTED BOX (SMALL WOOD CRATE)", "label " .. i)
+    end
+    eq(gone, 0, "nothing deleted was looked up while walking past boxes")
+    lookedAt = nil; step()
+    local window = openChest(crate2); step(2)
+    window.inViewport = false; pc.bShowMouseCursor = false; step(110)
+    gone = 0; closeChest(window); step(5)
+    eq(gone, 0, "nor the closed window")
     StaticFindObject = findObject
-    check(lookups > 0 and lookups <= 12, "deleted panels are looked up once, and only the newest: " .. lookups)
-    check(most <= 1, "at most one of them in a frame: " .. most)
-    eq(point(crate), "INPUT BOX (SMALL WOOD CRATE)", "and the label still shows")
 end
 
 -- Pointing at a box is cheap: no inventory is read, and the panels are gone through 10 times a second.
@@ -369,16 +365,20 @@ title, about = point(crate2)
 eq(title .. about, "SMALL WOOD CRATEA modest crate.", "a normal box gets the game's texts back")
 point(crate); lookedAt = nil; step(); eq(tooltip.Name.text, "SMALL WOOD CRATE", "restored when looking away")
 
--- The game leaves old panels behind that claim the same box. The one on the screen can be any of them.
+-- The game leaves old panels behind that claim the same box. The projection knows which one is on
+-- the screen. Before that is known, and when it names another one, the newest gets the label too.
 do
     local source, all = tooltip.ProjectionActor, { tooltip }
     for i = 2, 6 do newTooltip(); tooltip.ProjectionActor = source; all[i] = tooltip end
+    source.Widget = all[3]
     point(crate)
-    for i, t in ipairs(all) do eq(t.Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in panel " .. i) end
+    eq(all[3].Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in the projection's panel")
+    eq(all[6].Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in the newest panel")
     newTooltip(); tooltip.ProjectionActor = source; step()
     eq(tooltip.Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in a panel made while pointing")
+    source.Widget = tooltip
     lookedAt = nil; step()
-    for i, t in ipairs(all) do eq(t.Name.text, "SMALL WOOD CRATE", "restored in panel " .. i) end
+    eq(tooltip.Name.text, "SMALL WOOD CRATE", "restored")
     for _, t in ipairs(all) do objects[t.path] = nil end
 end
 

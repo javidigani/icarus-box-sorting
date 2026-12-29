@@ -25,7 +25,6 @@ local Server = require("server")
 local Sorter = require("sorter")
 local Fonts = require("fonts")
 
-local LOOK_SECONDS = 0.1        -- how often to check what the player points at
 local START_MS = 1000
 local OPEN_REFRESH, LOOK_REFRESH = 1, 2     -- seconds between asking the server again
 local CLOSED_SECONDS = 0.2      -- a window that is gone this long is closed
@@ -53,8 +52,7 @@ local function localController()
 end
 
 local world = nil
-local pointed = nil             -- path of the box the player points at
-local nextLook = 0
+local pointed = nil             -- the box the player points at: { address, path }, no path for other things
 local opened = nil              -- the box whose window is open: { path, goneAt }
 local typed = nil               -- the label being typed: { path, text, changedAt, kept = the text that needs no saving }
 
@@ -114,16 +112,19 @@ local function updateLook(pc, now)
     local pawn = pc.Pawn
     -- Menus, inventory and other windows show the mouse cursor.
     if not valid(pawn) or pc.bShowMouseCursor then return LookAt.hide() end
-    if now >= nextLook then
-        nextLook = now + LOOK_SECONDS
-        local target = LookAt.target(pawn)
-        pointed = target and Box.is(target) and UI.pathOf(target) or nil
+    local target = LookAt.target(pawn)
+    local address = target and target:GetAddress()
+    if not target then
+        pointed = nil
+    elseif not pointed or pointed.address ~= address then
+        pointed = { address = address, path = Box.is(target) and UI.pathOf(target) or nil }
     end
-    if not UI.find(pointed) then return LookAt.hide() end
-    Client.watch(pc, pointed, now, "look", LOOK_REFRESH)
-    local box = Client.get(pointed)
+    local path = pointed and pointed.path
+    if not path then return LookAt.hide() end
+    Client.watch(pc, path, now, "look", LOOK_REFRESH)
+    local box = Client.get(path)
     if not box or (box.label == "" and box.type == "normal") then return LookAt.hide() end
-    LookAt.show(pointed, box)
+    LookAt.show(path, box)
 end
 
 local SLOW_SECONDS, MAX_SLOW_NOTES = 0.008, 500
