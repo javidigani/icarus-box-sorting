@@ -162,6 +162,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | --- | --- |
 | `Scripts/main.lua` | Entry point: follows which box is open or pointed at |
 | `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
+| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar when to light this mod's icon |
 | `Scripts/box.lua` | The list of supported containers |
 | `Scripts/panel.lua`, `Scripts/ui.lua`, `Scripts/fonts.lua` | The settings in the container window |
 | `Scripts/items.lua`, `Scripts/sounds.lua` | The game's own item names, icons and menu sounds |
