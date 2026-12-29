@@ -68,6 +68,11 @@ function Tracker.each(key, fn)
     end
 end
 
+-- Call when an object is about to be deleted. Looking it up after that takes about 50 ms.
+function Tracker.forget(key, path)
+    if lists[key] then lists[key].names[path] = nil end
+end
+
 function Tracker.version(key) return lists[key] and lists[key].version or 0 end
 function Tracker.changedAt(key) return lists[key] and lists[key].changedAt or 0 end
 function Tracker.count(key)

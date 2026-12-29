@@ -28,9 +28,11 @@ Tracker.add("chest", "/Script/UMG.UserWidget", CLASS, function(class) return cla
 
 local panels = {}               -- by window path: the paths of what was added
 local broken = {}               -- windows where adding failed
+local loose = {}                -- windows that are not attached, by path: since when
+local LOOSE_SECONDS = 20        -- the game makes a new window each time, so these don't come back
 
 function Panel.onWorld()
-    panels, broken = {}, {}
+    panels, broken, loose = {}, {}, {}
     Tracker.clear("chest")
     Tracker.seed("chest")
 end
@@ -51,14 +53,17 @@ local function inViewport(w)
     return ok and yes
 end
 
--- True while a widget is on screen: it and everything around it is visible.
-local function shown(w)
+-- shown: the widget is on screen, so it and everything around it is visible.
+-- attached: it is part of the game's screens, visible or not. The game deletes the others soon.
+local function state(w)
+    local visible = true
     for _ = 1, MAX_DEPTH do
-        if not w or not w:IsVisible() then return false end
-        if inViewport(w) then return true end
+        if not w then return false, false end
+        visible = visible and w:IsVisible()
+        if inViewport(w) then return visible, true end
         w = around(w)
     end
-    return false
+    return false, true
 end
 
 -- How much the game shrinks or enlarges what is inside a widget. Some of its screens are made
@@ -146,9 +151,20 @@ end
 
 -- The open container window with settings in it: { path, actor, panel }, or nil.
 function Panel.open()
-    local open = nil
+    local open, now = nil, os.clock()
     Tracker.each("chest", function(screen)
-        if not open and shown(screen) then open = screen end
+        local shown, attached = state(screen)
+        if shown then open = open or screen end
+        local path = not attached and UI.pathOf(screen)
+        if path then
+            loose[path] = loose[path] or now
+            if now - loose[path] >= LOOSE_SECONDS then
+                Tracker.forget("chest", path)
+                loose[path], panels[path], broken[path] = nil, nil, nil
+            end
+        elseif next(loose) then
+            loose[UI.pathOf(screen)] = nil
+        end
     end)
     if not open then return nil end
     local actor, path = open.LinkedActor, UI.pathOf(open)
