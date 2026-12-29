@@ -14,7 +14,19 @@ It moves items only out of input boxes, with the game's own transfer. It does no
 
 **Status:** labels, box types and sorting work in single player. A dedicated server and playing with others have not been tried in the game yet.
 
-Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs this mod and keeps it up to date. You can also install it on its own, as described below.
+Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs these mods, keeps them up to date and turns each one on or off.
+
+## Install with the mod manager (easiest)
+
+The mod manager is the easiest way to install the Vanilla+ mods and turn them on or off. It is a small Windows app, and it can install UE4SS for you too.
+
+1. Download the manager from its [releases page](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases) and open it.
+2. Confirm the Icarus folder it finds, or choose the folder yourself.
+3. Close Icarus. If the manager offers to install UE4SS, do that first. Then press **Install** for **Box Sorting**. Each mod has its own on/off switch.
+
+The manager looks after the mods on a player's PC. For a dedicated server, use the steps under [Dedicated server](#dedicated-server).
+
+If you only want this one mod, you can install it without the manager, with an AI agent or by hand:
 
 ## Install with an AI agent
 
@@ -47,7 +59,7 @@ Then start Icarus and load into a prospect. Check the agent's steps before you a
 
 ## Manual install
 
-No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
+You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
 
 1. Download the **stable UE4SS v4.0.0** release (the `UE4SS_v4.0.0` zip, not the `zDEV` one) from
    https://github.com/UE4SS-RE/RE-UE4SS/releases
@@ -60,6 +72,8 @@ No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS
 4. Start Icarus and load into a prospect. Open a crate, and the settings are under your inventory.
 
 ### Updating
+
+The mod manager updates the mod for you. If you installed it without the manager:
 
 Close Icarus and replace the mod's folder with the new one. Labels, box types and lists are kept beside it, in the `IcarusVanillaPlus_BoxSorting_boxes_*.txt` files in `ue4ss\Mods`. On a dedicated server, stop the server and do the same there.
 
