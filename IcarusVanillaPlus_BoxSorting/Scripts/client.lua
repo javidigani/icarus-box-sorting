@@ -3,6 +3,7 @@
 
 local Protocol = require("protocol")
 local UI = require("ui")
+local Contents = require("contents")
 
 local Client = { log = function(_) end }
 
@@ -14,6 +15,7 @@ local boxes = {}                -- by path: { saved = the last answer, askedAt, 
 local asked = {}                -- request id -> path
 local lastId = 0                -- never starts over, so an answer from an old world is ignored
 local firstAsk, answered = nil, false
+local sorted = false            -- see Client.tookSort
 
 function Client.forget() boxes, asked, firstAsk, answered = {}, {}, nil, false end
 
@@ -86,9 +88,26 @@ end
 -- True when the server has not answered at all for a while.
 function Client.noServer(now) return not answered and firstAsk ~= nil and now - firstAsk > NO_ANSWER_SECONDS end
 
+-- Whether a change makes the server sort: only then its answer is about this sort, because the
+-- server repeats the result of the last one.
+local function willSort(path, verb)
+    if verb ~= "sort" and verb ~= "close" then return false end
+    local box = Client.get(path)
+    if not box or box.type ~= "input" or verb == "close" and not box.auto then return false end
+    local ok, full = pcall(function() return #Contents.stacks(Contents.of(UI.find(path))) > 0 end)
+    return ok and full
+end
+
+-- True once after a sort that this player started has moved something.
+function Client.tookSort()
+    local was = sorted
+    sorted = false
+    return was
+end
+
 -- See protocol.lua for the verbs.
 function Client.change(pc, path, verb, value, now)
-    local change = { verb = verb, value = value or "", tries = 0 }
+    local change = { verb = verb, value = value or "", tries = 0, sorts = willSort(path, verb) }
     entry(path).changes[verb == "drop" and verb .. " " .. value or verb] = change
     sendChange(pc, path, change, now)
 end
@@ -105,7 +124,10 @@ local function onMessage(_, message, kind)
         box.saved = saved
         -- A change that was sent later than what this answers is still on its way.
         for what, change in pairs(box.changes) do
-            if change.id <= id then box.changes[what] = nil end
+            if change.id <= id then
+                box.changes[what] = nil
+                if change.sorts and (tonumber(saved.result:match("^%d+")) or 0) > 0 then sorted = true end
+            end
         end
     end)
     if not ok then Client.log("error in an answer: " .. tostring(err)) end

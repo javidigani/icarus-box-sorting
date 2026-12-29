@@ -21,6 +21,7 @@ local Sounds = require("sounds")
 local Box = require("box")
 local Contents = require("contents")
 local Client = require("client")
+local Bar = require("bar")
 local Server = require("server")
 local Sorter = require("sorter")
 local Fonts = require("fonts")
@@ -162,6 +163,7 @@ local function tick()
     if open then try("box settings", updateWindow, pc, open, now) end
     try("closing", updateClosing, pc, open, now)
     try("pointing", updateLook, pc, now)
+    if Client.tookSort() then Bar.did() end
 end
 
 Client.start()
@@ -173,4 +175,5 @@ else
     LoopInGameThreadWithDelay(16, safeTick)
 end
 
+Bar.tell("", false)
 log("loaded")
