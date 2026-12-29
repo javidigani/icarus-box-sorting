@@ -1,9 +1,11 @@
--- Remembers what is set for each box, in boxes_<prospect>.txt in the mod's folder on the
--- server. No game calls here.
+-- Remembers what is set for each box, in IcarusVanillaPlus_BoxSorting_boxes_<prospect>.txt in ue4ss\Mods on
+-- the server (keep.lua). No game calls here.
 --
--- A box is known by its kind and its place. box: { class, x, y, z }, in the game's centimetres.
+-- box: { class, x, y, z, id }, see Box.identity. Places are in the game's centimetres. A box with
+-- another id than the saved one is a new box in an old one's place, so nothing is set for it yet.
 
 local Protocol = require("protocol")
+local Keep = require("keep")
 
 local Store = { log = function(_) end, folder = "." }
 
@@ -27,25 +29,27 @@ function Store.clean(label)
 end
 
 local function fileName(prospect)
-    return Store.folder .. "/boxes_" .. prospect:gsub("[^%w_-]", "_") .. ".txt"
+    local name = "boxes_" .. prospect:gsub("[^%w_-]", "_") .. ".txt"
+    return Keep.path(Store.folder, name), Store.folder .. "/" .. name
 end
 
--- Lines from before sorting existed end after the label.
+-- Lines from before sorting existed end after the label, and older ones have no id.
 local function parse(line)
     local fields = {}
     for field in (line .. "\t"):gmatch("([^\t]*)\t") do fields[#fields + 1] = field end
     local class, x, y, z = fields[1], tonumber(fields[2]), tonumber(fields[3]), tonumber(fields[4])
-    if not (x and y and z and TYPES[fields[5]] and (#fields == 6 or #fields == 8)) then return nil end
+    if not (x and y and z and TYPES[fields[5]] and (#fields == 6 or #fields == 8 or #fields == 9)) then return nil end
     local b = { class = class, x = x, y = y, z = z, type = fields[5], label = fields[6], auto = true, rest = false }
     if fields[7] then b.auto, b.rest = Protocol.unpackFlags(fields[7]) end
     -- "?": the box has never been a sorted box, so it has no list.
     if fields[8] and fields[8] ~= "?" then b.items = Protocol.unpackItems(fields[8]) end
+    b.id = math.tointeger(tonumber(fields[9]))
     return b
 end
 
-local function load(name)
-    -- A crash while saving can leave only the new file.
-    local file = io.open(name, "rb") or io.open(name .. ".new", "rb")
+local function load(name, old)
+    name = Keep.find(name, old) or name
+    local file = io.open(name, "rb")
     if not file then return {} end
     local data = file:read("a")
     file:close()
@@ -61,8 +65,8 @@ local function save(name, list)
     local file, err = io.open(name .. ".new", "wb")
     if not file then error("cannot save the boxes: " .. tostring(err)) end
     for _, b in ipairs(list) do
-        file:write(string.format("%s\t%.1f\t%.1f\t%.1f\t%s\t%s\t%s\t%s\n", b.class, b.x, b.y, b.z,
-            b.type, b.label, Protocol.packFlags(b), b.items and Protocol.packItems(b.items) or "?"))
+        file:write(string.format("%s\t%.1f\t%.1f\t%.1f\t%s\t%s\t%s\t%s\t%s\n", b.class, b.x, b.y, b.z,
+            b.type, b.label, Protocol.packFlags(b), b.items and Protocol.packItems(b.items) or "?", b.id or "?"))
     end
     file:close()
     os.remove(name)
@@ -70,6 +74,7 @@ local function save(name, list)
     if not ok then error("cannot replace the box file: " .. tostring(renameError)) end
 end
 
+-- What is saved for a box's place, and its index in the list.
 local function find(prospect, box)
     if not lists[prospect] then lists[prospect] = load(fileName(prospect)) end
     local best, bestIndex, bestD = nil, nil, SAME_PLACE * SAME_PLACE
@@ -81,10 +86,31 @@ local function find(prospect, box)
     return best, bestIndex
 end
 
+local function isOther(saved, box) return saved.id ~= nil and box.id ~= nil and saved.id ~= box.id end
+
+-- True when the settings saved for this place belong to a box that is gone.
+function Store.isReplaced(prospect, box)
+    local b = find(prospect, box)
+    return b ~= nil and isOther(b, box)
+end
+
+-- Adds the ids to settings from before ids were saved. boxes: the boxes that exist now.
+function Store.addIds(prospect, boxes)
+    local added = 0
+    for _, box in ipairs(boxes) do
+        local b = find(prospect, box)
+        if b and not b.id and box.id then b.id, added = box.id, added + 1 end
+    end
+    if added == 0 then return end
+    save(fileName(prospect), lists[prospect])
+    Store.log("ids added to " .. added .. " saved boxes")
+end
+
 -- Returns a copy of what is set for a box: { label, type, auto, rest, items }.
 -- label: "" when no player wrote one. items: nil when the box never was a sorted box.
 function Store.get(prospect, box)
-    local b = find(prospect, box) or { label = "", type = "normal", auto = true, rest = false }
+    local b = find(prospect, box)
+    if not b or isOther(b, box) then b = { label = "", type = "normal", auto = true, rest = false } end
     return { label = b.label, type = b.type, auto = b.auto, rest = b.rest,
         items = b.items and table.move(b.items, 1, #b.items, 1, {}) }
 end
@@ -97,9 +123,9 @@ function Store.set(prospect, box, settings)
     for i, other in ipairs(lists[prospect]) do if i ~= index then list[#list + 1] = other end end
     -- A normal box without a label is the default, so there is nothing to remember.
     if label ~= "" or settings.type ~= "normal" then
-        local at = b or box
+        local at = b and not isOther(b, box) and b or box
         list[#list + 1] = { class = box.class, x = at.x, y = at.y, z = at.z, type = settings.type, label = label,
-            auto = settings.auto, rest = settings.rest, items = settings.items }
+            auto = settings.auto, rest = settings.rest, items = settings.items, id = box.id or at.id }
     end
     save(fileName(prospect), list)
     lists[prospect] = list

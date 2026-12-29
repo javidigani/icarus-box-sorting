@@ -22,6 +22,8 @@ UI.VISIBLE, UI.COLLAPSED = 0, 1                     -- ESlateVisibility
 UI.CENTER = 2                                       -- EVerticalAlignment and EHorizontalAlignment
 UI.FILL = { Value = 1, SizeRule = 1 }
 
+local SLOW_MS, MAX_SLOW_NOTES, slowNotes = 5, 200, 0
+
 local count = 0
 function UI.construct(class, outer)
     count = count + 1
@@ -63,9 +65,18 @@ end
 function UI.pathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
 
 -- The object with this path if the game still has it, or nil.
+-- Looking up an object that is gone is slow, so the log says when that happened.
 function UI.find(path)
-    local object = path and StaticFindObject(path)
-    return valid(object) and object or nil
+    if not path then return nil end
+    local start = os.clock()
+    local object = StaticFindObject(path)
+    if valid(object) then return object end
+    local ms = (os.clock() - start) * 1000
+    if ms >= SLOW_MS and slowNotes < MAX_SLOW_NOTES then
+        slowNotes = slowNotes + 1
+        UI.log(string.format("slow: %.0f ms to find out that this is gone: %s", ms, path:match("[^/]*$")))
+    end
+    return nil
 end
 
 local STYLE_IMAGES = {
@@ -132,7 +143,7 @@ function UI.field(tree, hint, size)
         style.ColorAndOpacity.ColorUseRule = 0
         local c = style.ColorAndOpacity.SpecifiedColor
         c.R, c.G, c.B, c.A = UI.CREAM.R, UI.CREAM.G, UI.CREAM.B, UI.CREAM.A
-        field.RevertTextOnEscape = true
+        field.RevertTextOnEscape = false    -- Esc closes the box and keeps what was typed
     end)
     if not ok then UI.log("text field not fully styled: " .. tostring(err)) end
     field:SetHintText(FText(hint))

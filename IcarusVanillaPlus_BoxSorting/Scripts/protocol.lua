@@ -5,7 +5,8 @@
 -- * Server to player: the engine's ClientMessage, with this mod's name as the message type.
 --
 -- Requests, with their value:
---   get             asks for what is saved
+--   look            asks for what is saved, for a player who points at the box
+--   get             the same with the box open: the server also checks what was put in
 --   label (text)    type (normal, input or sorted)
 --   auto (on, off)  input box: sort when the box is closed
 --   rest (on, off)  sorted box: catch-all for leftover items
@@ -13,6 +14,8 @@
 --   close           the player closed the box
 --   sort            sort now
 
+-- NAME is the mod's earlier folder name. It stays, so that a player and a server can have versions
+-- from before and after the folder was renamed.
 local Protocol = { NAME = "IcarusDumpBox" }
 
 -- id: comes back in the answer.

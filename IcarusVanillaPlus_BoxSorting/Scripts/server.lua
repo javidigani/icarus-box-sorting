@@ -20,18 +20,20 @@ local SPOILED = "^Spoiled"      -- the game's names for what food and plants tur
 local valid = UI.valid
 local hooked = false
 
-Tracker.add("boxes", "/Script/Icarus.Deployable", "Deployable", function(_, _, object) return Box.is(object) end)
+Tracker.add("boxes", "/Script/Icarus.Deployable", "Deployable", function(_, object) return Box.is(object) end)
 
 -- What is known only while the server runs, by the box's path. Starts over with each world.
 local world = nil
 -- counts: by player, { at, box, own }: how many of each item the box held and the player carried
 -- when that player's game last asked about the box.
 local known = {}                -- { counts, waiting, result }
+local idsAdded = false
 
-local function enter(controller)
-    local address = controller:GetWorld():GetAddress()
+-- Call when a map loads. A dedicated server has nobody to tell it, so there it runs with the
+-- first request instead.
+function Server.onWorld(address)
     if address == world then return end
-    world, known = address, {}
+    world, known, idsAdded = address, {}, false
     Tracker.seed("boxes")
 end
 
@@ -156,21 +158,37 @@ local function apply(box, verb, value)
     return true
 end
 
+-- Once per world, with the first request: by then the game has loaded all boxes.
+local function addIds(prospect)
+    if idsAdded then return end
+    idsAdded = true
+    local boxes = {}
+    Tracker.each("boxes", function(actor) boxes[#boxes + 1] = Box.identity(actor) end)
+    Store.addIds(prospect, boxes)
+end
+
 local function answer(controller, actor, request)
-    enter(controller)
+    Server.onWorld(controller:GetWorld():GetAddress())
     local prospect, id, path = prospectOf(controller), Box.identity(actor), UI.pathOf(actor)
-    local box, items = Store.get(prospect, id), itemsIn(actor)
-    local state = known[path] or { counts = {} }
+    addIds(prospect)
+    if not known[path] and Store.isReplaced(prospect, id) then
+        Server.log("a new box stands where another one was, so it starts with nothing set")
+    end
+    local box, state = Store.get(prospect, id), known[path] or { counts = {} }
     known[path] = state
 
-    local changed, added = apply(box, request.verb, request.value), putIn(controller, state, items)
+    local changed = apply(box, request.verb, request.value)
+    -- Reading what a box and a player hold takes a few milliseconds, so only when it is needed.
+    local looking = request.verb == "look"
+    local items = not looking and itemsIn(actor) or {}
+    local added = not looking and box.type == "sorted" and putIn(controller, state, items) or {}
     if request.verb == "drop" then added[request.value] = nil end
     if changed and request.verb == "type" then
         -- Changing the type alone never moves anything, also not when the box is closed next.
         state.waiting = box.type == "input" and next(items) and items or nil
         state.result = nil
         if box.type == "sorted" then learn(box, startingItems(items)) end
-    elseif box.type == "sorted" and learn(box, box.items and added or startingItems(items)) then
+    elseif not looking and box.type == "sorted" and learn(box, box.items and added or startingItems(items)) then
         changed = true
     end
     if changed then save(prospect, id, box) end

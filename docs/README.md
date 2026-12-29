@@ -4,17 +4,13 @@ Extra material for the box sorting mod. None of it is needed to play, and the mo
 
 ## [simulation.html](simulation.html)
 
-A clickable model of the sorting rules, to try them without starting the game. It has one input box, three sorted boxes, a normal container and some loot. You can:
+A backpack and five crates. Put loot in the input box, close it, and watch each stack go to the box that receives it. Open another crate to change its type, name it, or edit what it receives. A line at the top explains what happens and suggests what to try next.
 
-- drag stacks between boxes, or click a stack and then a box
-- close the input box, or press **Sort now**, and watch where each stack goes
-- change a box's type or label, and edit what a sorted box receives
-- fill the ore box to see what stays behind when a sorted box is full
-- step closer to a box or away from it, to see when its label shows
+GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file that needs no internet connection.
 
-GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file. It only goes online to load a font from Google Fonts, and works without it.
+The items, the stack size of 100 and the 6 slots per box are samples. The pictures of the items and the box are the game's own icons, and the room behind them comes from a screenshot. The windows are redrawn. In the game you walk to a box to open it or change it. The game pictures belong to the makers of Icarus and are not covered by this repository's license. The names are always shown on the crates here, while the game shows them only when you point at a box from close by.
 
-The items, icons, stack size of 100 and 12 slots per box are samples. The label is drawn as a tag above the box, while the mod puts it in the game's own panel.
+The page contains the fonts Oxanium and Saira, which are under the [SIL Open Font License 1.1](https://openfontlicense.org) and not under this repository's license.
 
 ## [box-ui-mockup.png](box-ui-mockup.png)
 

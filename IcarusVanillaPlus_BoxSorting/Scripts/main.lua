@@ -1,9 +1,15 @@
--- IcarusDumpBox
+-- IcarusVanillaPlus_BoxSorting
 -- Gives every storage box a label and a type (normal container, input box or sorted box), set
 -- inside the box's own window. An input box sorts its items into the sorted boxes around it.
 -- The label and type also show in the game's own panel when a player points at the box.
 -- The server keeps all of it, does the sorting and shares it with every player who has the
 -- mod, so the same mod folder goes on the players' PCs and on the server.
+
+local Renamed = require("renamed")
+if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
+    print("[IcarusVanillaPlus_BoxSorting] " .. Renamed.MESSAGE .. "\n")
+    return
+end
 
 local Tracker = require("tracker")
 local UI = require("ui")
@@ -17,17 +23,19 @@ local Contents = require("contents")
 local Client = require("client")
 local Server = require("server")
 local Sorter = require("sorter")
+local Fonts = require("fonts")
 
-local LOOK_SECONDS = 0.1        -- how often to check what the player points at
 local START_MS = 1000
 local OPEN_REFRESH, LOOK_REFRESH = 1, 2     -- seconds between asking the server again
 local CLOSED_SECONDS = 0.2      -- a window that is gone this long is closed
-local ESC_SECONDS = 0.2         -- Esc and what it does to the window arrive this close together
+local TYPING_PAUSE = 0.7        -- a label is saved when the player stops typing for this long
 
-local function log(msg) print("[IcarusDumpBox] " .. msg .. "\n") end
-for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, require("fonts") }) do part.log = log end
+local function log(msg) print("[IcarusVanillaPlus_BoxSorting] " .. msg .. "\n") end
+for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, Fonts }) do part.log = log end
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
+local Keep = require("keep")
+Keep.log = log
 Store.folder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "."
 
 local valid = UI.valid
@@ -44,33 +52,40 @@ local function localController()
 end
 
 local world = nil
-local pointed = nil             -- path of the box the player points at
-local nextLook = 0
+local pointed = nil             -- the box the player points at: { address, path }, no path for other things
 local opened = nil              -- the box whose window is open: { path, goneAt }
-local typed = nil               -- the label being typed: { path, text, doneAt }
-local escaped, escapedAt = false, -1
+local typed = nil               -- the label being typed: { path, text, changedAt, kept = the text that needs no saving }
 
--- Saves a label once the player is done with it: after Enter, a click elsewhere, or closing the
--- box. Esc leaves the old label.
+local function saveLabel(pc, now)
+    if typed.text == typed.kept then return end
+    local box, label = Client.get(typed.path), Store.clean(typed.text)
+    if not box then return end
+    typed.kept = typed.text
+    if box.label ~= label then Client.change(pc, typed.path, "label", label, now) end
+end
+
+-- Saves a label by itself: after a short pause in typing, and at once when the player leaves the
+-- text field or closes the box in any way.
 local function updateTyping(pc, open, now)
     local path = open and UI.pathOf(open.actor)
     local text = open and Panel.typing(open)
-    if text and not (typed and typed.path ~= path) then
-        typed = { path = path, text = text }
-        return
+    if typed and (not text or typed.path ~= path) then
+        saveLabel(pc, now)
+        -- The same window can go on to another box. What is in the field belongs to the old one.
+        typed = text and { path = path, text = text, changedAt = now, kept = text } or nil
+    elseif text and not typed then
+        local box = Client.get(path)
+        typed = { path = path, text = text, changedAt = now, kept = box and box.label or text }
+    elseif text and text ~= typed.text then
+        typed.text, typed.changedAt = text, now
+    elseif text and now - typed.changedAt >= TYPING_PAUSE then
+        saveLabel(pc, now)
     end
-    if not typed then return end
-    typed.doneAt = typed.doneAt or now
-    if now - escapedAt <= ESC_SECONDS then typed = nil; return end
-    if now - typed.doneAt < ESC_SECONDS then return end
-    local box, label = Client.get(typed.path), Store.clean(typed.text)
-    if box and box.label ~= label then Client.change(pc, typed.path, "label", label, now) end
-    typed = nil
 end
 
 local function updateWindow(pc, open, now)
     local path = UI.pathOf(open.actor)
-    Client.watch(pc, path, now, OPEN_REFRESH)
+    Client.watch(pc, path, now, "get", OPEN_REFRESH)
     local keepLabel = typed ~= nil and typed.path == path
     local box = Client.get(path)
     for _, click in ipairs(Panel.update(open, box, Client.noServer(now), keepLabel)) do
@@ -97,21 +112,32 @@ local function updateLook(pc, now)
     local pawn = pc.Pawn
     -- Menus, inventory and other windows show the mouse cursor.
     if not valid(pawn) or pc.bShowMouseCursor then return LookAt.hide() end
-    if now >= nextLook then
-        nextLook = now + LOOK_SECONDS
-        local target = LookAt.target(pawn)
-        pointed = target and Box.is(target) and UI.pathOf(target) or nil
+    local target = LookAt.target(pawn)
+    local address = target and target:GetAddress()
+    if not target then
+        pointed = nil
+    elseif not pointed or pointed.address ~= address then
+        pointed = { address = address, path = Box.is(target) and UI.pathOf(target) or nil }
     end
-    if not UI.find(pointed) then return LookAt.hide() end
-    Client.watch(pc, pointed, now, LOOK_REFRESH)
-    local box = Client.get(pointed)
+    local path = pointed and pointed.path
+    if not path then return LookAt.hide() end
+    Client.watch(pc, path, now, "look", LOOK_REFRESH)
+    local box = Client.get(path)
     if not box or (box.label == "" and box.type == "normal") then return LookAt.hide() end
-    LookAt.show(pointed, box)
+    LookAt.show(path, box)
 end
 
+local SLOW_SECONDS, MAX_SLOW_NOTES = 0.008, 500
+local slowNotes = 0
 local lastError = {}
 local function try(what, fn, ...)
+    local start = os.clock()
     local ok, result = pcall(fn, ...)
+    local took = os.clock() - start
+    if took >= SLOW_SECONDS and slowNotes < MAX_SLOW_NOTES then
+        slowNotes = slowNotes + 1
+        log(string.format("slow: %s took %.0f ms", what, took * 1000))
+    end
     if ok then return result end
     local err = tostring(result)
     if lastError[what] ~= err then lastError[what] = err; log(what .. ": " .. err) end
@@ -125,10 +151,11 @@ local function tick()
     if address ~= world then
         world, pointed, opened, typed = address, nil, nil, nil
         Client.forget()
-        if address then Panel.onWorld(); LookAt.onWorld() end
+        -- The searches for what already exists take a moment, so they are done while the map loads.
+        if address then Panel.onWorld(); LookAt.onWorld(); Fonts.onWorld() end
+        if address and pc:HasAuthority() then Server.onWorld(address) end
     end
     if not address then return end
-    if escaped then escaped, escapedAt = false, now end
 
     local open = try("container window", Panel.open)
     try("label", updateTyping, pc, open, now)
@@ -145,9 +172,5 @@ if EngineTickAvailable then
 else
     LoopInGameThreadWithDelay(16, safeTick)
 end
-
--- Runs outside the game thread, so it only leaves a mark for the next tick.
--- A dedicated server may have no keyboard to listen to.
-pcall(RegisterKeyBind, Key.ESCAPE, function() escaped = true end)
 
 log("loaded")

@@ -21,9 +21,10 @@ local function className(obj)
 end
 
 local function consider(list, obj)
+    -- The filter goes first: it turns down nearly everything, and a path takes longer to read.
+    if list.filter and not list.filter(className(obj), obj) then return end
     local okP, path = pcall(pathOf, obj)
     if not okP or not path or path:find("Default__", 1, true) then return end
-    if list.filter and not list.filter(className(obj), path, obj) then return end
     if not list.names[path] then
         list.names[path] = true
         list.version = list.version + 1
@@ -32,7 +33,7 @@ local function consider(list, obj)
 end
 
 -- key: name of the list. classPath: native class to watch, e.g. "/Script/Icarus.BuildingBase".
--- short: class name for the one-off seed scan. filter(className, path, object): optional.
+-- short: class name for the one-off seed scan. filter(className, object): optional.
 function Tracker.add(key, classPath, short, filter)
     local list = { names = {}, filter = filter, short = short, version = 0, changedAt = 0 }
     lists[key] = list
@@ -65,6 +66,11 @@ function Tracker.each(key, fn)
         list.version = list.version + 1
         list.changedAt = os.time()
     end
+end
+
+-- Call when an object is about to be deleted. Looking it up after that takes about 50 ms.
+function Tracker.forget(key, path)
+    if lists[key] then lists[key].names[path] = nil end
 end
 
 function Tracker.version(key) return lists[key] and lists[key].version or 0 end

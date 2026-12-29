@@ -1,15 +1,13 @@
 -- Runs the whole mod against a small stand-in for the game. It can't prove anything about the
 -- real game. Run from the repository's folder: lua5.4 tests/box_test.lua
-local SCRIPTS = "IcarusDumpBox/Scripts/"
+local SCRIPTS = "IcarusVanillaPlus_BoxSorting/Scripts/"
 package.path = SCRIPTS .. "?.lua;" .. package.path
 
-local objects, nextId, logs, notify, keys, hooks = {}, 0, {}, {}, {}, {}
+local objects, nextId, logs, notify, hooks = {}, 0, {}, {}, {}
 function print(s) logs[#logs + 1] = s end
 local function str(s) return { ToString = function() return s end } end
 function FText(s) return str(s) end
 function FName(s) return str(s) end
-Key = { ESCAPE = 27 }
-function RegisterKeyBind(k, f) keys[k] = f end
 function NotifyOnNewObject(_, f) notify[#notify + 1] = f end
 function StaticFindObject(p) return objects[p] end
 function FindAllOf(name)
@@ -116,6 +114,7 @@ local function slot(item, n)
 end
 local function actor(cls, x)
     local a = new(cls); a.x, a.y, a.z = x, 0, 0
+    lastUID = (lastUID or 100) + 1; a.IcarusUID = lastUID
     a.inv = new(class("Inventory")); a.inv.list = {}
     for i = 1, 4 do a.inv.list[i] = slot() end
     a.inv.Slots = { Slots = { ForEach = function(_, f) array(a.inv.list):ForEach(f) end } }
@@ -247,7 +246,7 @@ local function point(at)
 end
 local function click(w, text) button(w, text).checked = true; step(2) end
 
-local FILE = "IcarusDumpBox/boxes_Test_1.txt"
+local FILE, OLD_FILE = "IcarusVanillaPlus_BoxSorting_boxes_Test_1.txt", "IcarusVanillaPlus_BoxSorting/boxes_Test_1.txt"
 local function read(p) local f = io.open(p, "rb"); if not f then return nil end local d = f:read("a"); f:close(); return d end
 os.remove(FILE)
 local checks = 0
@@ -290,23 +289,71 @@ eq(icons, 1, "with the item's icon")
 closeChest(s); step(3)
 eq(holds(crate), "Item_Cooked_Meat17 Item_Wood50", "still nothing moved")
 
+-- Looking up something the game has deleted freezes the game for a moment, so that must not happen
+-- while the player walks past boxes, or after closing one.
+do
+    local source, findObject, gone = tooltip.ProjectionActor, StaticFindObject, 0
+    function StaticFindObject(p)
+        local o = findObject(p)
+        if not o then gone = gone + 1 end
+        return o
+    end
+    for i = 1, 60 do
+        lookedAt = nil; step(2)
+        objects[tooltip.path] = nil
+        newTooltip(); tooltip.ProjectionActor, source.Widget = source, tooltip
+        eq(point(i % 2 == 0 and crate or near), i % 2 == 0 and "INPUT BOX (SMALL WOOD CRATE)" or "SORTED BOX (SMALL WOOD CRATE)", "label " .. i)
+    end
+    eq(gone, 0, "nothing deleted was looked up while walking past boxes")
+    lookedAt = nil; step()
+    local window = openChest(crate2); step(2)
+    window.inViewport = false; pc.bShowMouseCursor = false; step(110)
+    gone = 0; closeChest(window); step(5)
+    eq(gone, 0, "nor the closed window")
+    StaticFindObject = findObject
+end
+
+-- Pointing at a box is cheap: no inventory is read, and the panels are gone through 10 times a second.
+do
+    local reads, texts, inventory, name = 0, 0, near.inv.Slots.Slots, tooltip.Name
+    local forEach, getText = inventory.ForEach, name.GetText
+    inventory.ForEach = function(...) reads = reads + 1; return forEach(...) end
+    name.GetText = function(...) texts = texts + 1; return getText(...) end
+    eq(point(near), "SORTED BOX (SMALL WOOD CRATE)", "a sorted box says so")
+    texts = 0
+    for _ = 1, 200 do clock = clock + 0.01; tick() end
+    check(texts > 10 and texts <= 21, "the panel is checked 10 times a second, not every frame: " .. texts)
+    gameWrites("SMALL WOOD CRATE"); clock = clock + 0.11; tick()
+    eq(tooltip.Name.text, "SORTED BOX (SMALL WOOD CRATE)", "the label comes back after the game's own text")
+    eq(reads, 0, "pointing reads no inventory")
+    local opened = openChest(near); step(2)
+    check(reads > 0, "an open box is read")
+    closeChest(opened); step(3)
+    inventory.ForEach, name.GetText = forEach, getText
+end
+
 -- Typing the label in place.
 s = openChest(crate); step(2); column = s.InventoryVertBox
 local f = type(column, "  Ore\tdrop é  "); step(12)
 eq(f.text, "  Ore\tdrop é  ", "nothing touches the text while typing")
 f.focus = false; step(3)
-eq(f.text, "Ore drop é", "saved and tidied after Enter")
+eq(f.text, "Ore drop é", "saved and tidied after leaving the field")
 check(selected(column, "INPUT BOX"), "label change keeps the type")
-type(column, "Wrong"); step(); keys[27](); f.focus = false; step(3)
-eq(f.text, "Ore drop é", "Esc brings the old label back")
-type(column, "Wrong"); step(); closeChest(s); keys[27](); step(3)
-check(not read(FILE):find("Wrong"), "Esc that closes the box saves nothing")
+type(column, "Ore"); step()
+check(not read(FILE):find("\tOre\t", 1, true), "not saved in the middle of typing")
+closeChest(s); step()
+check(read(FILE):find("\tOre\t", 1, true), "closing the box right after typing saves the label"); step(2)
 eq(holds(crate), "Item_Wood50", "closing the box again sorts it"); eq(holds(near), "Item_Cooked_Meat28", "into the box that takes it")
 
 s = openChest(crate); step(2); column = s.InventoryVertBox
 check(texts(column):find("Last sort: 1 stack moved, 1 stayed", 1, true), "tells what the last sort did")
 type(column, "Drop ä"); step(); closeChest(s); step(3)
 check(read(FILE):find("Drop ä", 1, true), "closing the box keeps a typed label")
+s = openChest(crate); step(2); column = s.InventoryVertBox
+f = type(column, "Drop ö"); step(6)
+check(f.focus and read(FILE):find("\tDrop ö\t", 1, true), "a pause in typing saves the label, still in the field")
+eq(f.text, "Drop ö", "and leaves the text alone")
+f.text = "Drop ä"; step(); closeChest(s); step(3)
 title, about = point(crate)
 eq(title, "DROP Ä (SMALL WOOD CRATE)", "label before the game's name")
 gameWrites("SMALL WOOD CRATE"); hooks.UpdateToolTip(param(tooltip))
@@ -317,6 +364,23 @@ eq(title, "SORTED BOX (SMALL WOOD CRATE)", "same panel, other box"); check(about
 title, about = point(crate2)
 eq(title .. about, "SMALL WOOD CRATEA modest crate.", "a normal box gets the game's texts back")
 point(crate); lookedAt = nil; step(); eq(tooltip.Name.text, "SMALL WOOD CRATE", "restored when looking away")
+
+-- The game leaves old panels behind that claim the same box. The projection knows which one is on
+-- the screen. Before that is known, and when it names another one, the newest gets the label too.
+do
+    local source, all = tooltip.ProjectionActor, { tooltip }
+    for i = 2, 6 do newTooltip(); tooltip.ProjectionActor = source; all[i] = tooltip end
+    source.Widget = all[3]
+    point(crate)
+    eq(all[3].Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in the projection's panel")
+    eq(all[6].Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in the newest panel")
+    newTooltip(); tooltip.ProjectionActor = source; step()
+    eq(tooltip.Name.text, "DROP Ä (SMALL WOOD CRATE)", "label in a panel made while pointing")
+    source.Widget = tooltip
+    lookedAt = nil; step()
+    eq(tooltip.Name.text, "SMALL WOOD CRATE", "restored")
+    for _, t in ipairs(all) do objects[t.path] = nil end
+end
 
 -- Sorted box: learns what a player puts in, forgets what the player takes off.
 s = openChest(near); step(2); column = s.InventoryVertBox
@@ -398,7 +462,9 @@ eq(title .. "|" .. about, "SPARE (SMALL WOOD CRATE)|A modest crate.", "labeled n
 s = openChest(crate2); step(2); column = s.InventoryVertBox
 f = type(column, string.rep("é", 40)); step(); f.focus = false; step(3)
 eq(f.text, string.rep("é", 24), "long labels are cut at 24 characters")
-s.LinkedActor = crate; step(2)
+f.focus = true; step(2); s.LinkedActor = crate; step(8)
+check(select(2, read(FILE):gsub("\tDrop ä\t", "")) == 1, "text left in the field isn't saved for the next box")
+f.focus = false; step(2)
 eq(f.text, "Drop ä", "same window, other box"); check(selected(column, "INPUT BOX"), "with its type")
 s.LinkedActor = buffalo; step(2)
 eq(column.kids[2].visible, 1, "hidden for things that aren't boxes")
@@ -430,6 +496,37 @@ eq(f.text, "", "an empty label means unlabeled")
 click(column, "NORMAL CONTAINER"); closeChest(s); step(3)
 eq(select(2, read(FILE):gsub("\n", "")), 3, "a default box is not kept in the file")
 
+-- A new box in the place of a destroyed one starts with nothing set. Boxes that stay keep theirs.
+do
+    s = openChest(crate); step(2)
+    type(s.InventoryVertBox, "Old"); step(8); closeChest(s); step(3)
+    eq(point(crate), "OLD (SMALL WOOD CRATE)", "labeled")
+    local id = crate.IcarusUID
+    -- A file from before ids were saved gets them once, for the boxes that exist.
+    local data = read(FILE)
+    check(data:find("\t" .. id .. "\n", 1, true), "the id is saved")
+    local file = io.open(FILE, "wb"); file:write((data:gsub("\t[^\t\n]*\n", "\n"))); file:close()
+    package.loaded.store = nil
+    for _, m in ipairs({ "tracker", "ui", "panel", "items", "sounds", "lookat", "contents", "sorter", "fonts", "box", "protocol", "client", "server" }) do package.loaded[m] = nil end
+    notify = {}; chunk(); for _, a in ipairs({ crate, crate2, near, far }) do for _, n in ipairs(notify) do n(a) end end
+    later(); newMap()
+    eq(point(crate), "OLD (SMALL WOOD CRATE)", "settings without ids still count")
+    check(read(FILE):find("\t" .. id .. "\n", 1, true), "and get an id")
+
+    local new = actor(crateClass, crate.x)
+    objects[crate.path] = nil
+    check(new.IcarusUID ~= id, "the new box has its own id")
+    eq(point(new), "SMALL WOOD CRATE", "a new box in the same place has no label")
+    s = openChest(new); step(2)
+    check(selected(s.InventoryVertBox, "NORMAL CONTAINER"), "and no type")
+    type(s.InventoryVertBox, "New"); step(8); closeChest(s); step(3)
+    eq(point(new), "NEW (SMALL WOOD CRATE)", "it can get its own label")
+    check(not read(FILE):find("\tOld\t", 1, true), "which replaces the old one")
+    newMap(); eq(point(new), "NEW (SMALL WOOD CRATE)", "and keeps it after a map change")
+    s = openChest(new); step(2); type(s.InventoryVertBox, ""); step(8); closeChest(s); step(3)
+    crate = new
+end
+
 -- A server without the mod never answers: nothing can be set, and the window says why.
 serverHasMod = false; newMap()
 eq(point(crate2), "SMALL WOOD CRATE", "nothing without an answer")
@@ -444,12 +541,27 @@ closeChest(s); serverHasMod = true; step(12)
 -- Files from the version before sorting still load. A damaged file is never overwritten.
 local file = io.open(FILE, "wb"); file:write("BP_Wood_Crate_C\t1.0\t2.0\t3.0\tsorted\tmy sorted box\n"); file:close()
 package.loaded.store = nil
-local Store = require("store"); Store.folder = "IcarusDumpBox"
+local Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
 local old = Store.get("Test:1", { class = "BP_Wood_Crate_C", x = 1, y = 2, z = 3 })
 check(old.label == "my sorted box" and old.type == "sorted" and old.auto and not old.rest and not old.items, "old file read")
+-- Files from earlier versions are moved: from the mod's folder, left by a crash, or named after
+-- the mod's earlier folder.
+local kept = read(FILE)
+for _, from in ipairs({ OLD_FILE, OLD_FILE .. ".new", FILE .. ".new", "IcarusDumpBox_boxes_Test_1.txt" }) do
+    os.remove(FILE); file = io.open(from, "wb"); file:write(kept); file:close()
+    package.loaded.store = nil
+    Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
+    eq(Store.get("Test:1", { class = "BP_Wood_Crate_C", x = 1, y = 2, z = 3 }).label, "my sorted box", "read from " .. from)
+    eq(read(FILE), kept, "moved out"); eq(read(from), nil, "the old one is gone")
+end
+file = io.open(OLD_FILE, "wb"); file:write("older"); file:close()
+package.loaded.store = nil
+Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
+eq(Store.get("Test:1", { class = "BP_Wood_Crate_C", x = 1, y = 2, z = 3 }).label, "my sorted box", "the kept file wins")
+eq(read(OLD_FILE), "older", "the other one is left alone"); os.remove(OLD_FILE)
 file = io.open(FILE, "wb"); file:write("nonsense\n"); file:close()
 package.loaded.store = nil
-Store = require("store"); Store.folder = "IcarusDumpBox"
+Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
 check(not pcall(Store.set, "Test:1", { class = "A", x = 0, y = 0, z = 0 }, { label = "x", type = "input" }), "damaged file refused")
 eq(read(FILE), "nonsense\n", "damaged file left alone")
 os.remove(FILE)

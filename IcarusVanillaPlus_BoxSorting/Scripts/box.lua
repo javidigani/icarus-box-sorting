@@ -33,10 +33,12 @@ function Box.is(actor)
     return UI.valid(class) and KINDS[class:GetFName():ToString()] == true
 end
 
--- How store.lua knows a box: its kind and its place.
+-- How store.lua knows a box: its kind, its place and the number the game gives it. The game keeps
+-- that number in its save, and a box that is built later gets another one.
 function Box.identity(actor)
-    local at = actor:K2_GetActorLocation()
-    return { class = actor:GetClass():GetFName():ToString(), x = at.X, y = at.Y, z = at.Z }
+    local at, number = actor:K2_GetActorLocation(), actor.IcarusUID
+    return { class = actor:GetClass():GetFName():ToString(), x = at.X, y = at.Y, z = at.Z,
+        id = math.type(number) == "integer" and number > 0 and number or nil }
 end
 
 return Box
