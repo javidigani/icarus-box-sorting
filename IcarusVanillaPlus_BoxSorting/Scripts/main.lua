@@ -1,9 +1,15 @@
--- IcarusDumpBox
+-- IcarusVanillaPlus_BoxSorting
 -- Gives every storage box a label and a type (normal container, input box or sorted box), set
 -- inside the box's own window. An input box sorts its items into the sorted boxes around it.
 -- The label and type also show in the game's own panel when a player points at the box.
 -- The server keeps all of it, does the sorting and shares it with every player who has the
 -- mod, so the same mod folder goes on the players' PCs and on the server.
+
+local Renamed = require("renamed")
+if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
+    print("[IcarusVanillaPlus_BoxSorting] " .. Renamed.MESSAGE .. "\n")
+    return
+end
 
 local Tracker = require("tracker")
 local UI = require("ui")
@@ -25,7 +31,7 @@ local OPEN_REFRESH, LOOK_REFRESH = 1, 2     -- seconds between asking the server
 local CLOSED_SECONDS = 0.2      -- a window that is gone this long is closed
 local TYPING_PAUSE = 0.7        -- a label is saved when the player stops typing for this long
 
-local function log(msg) print("[IcarusDumpBox] " .. msg .. "\n") end
+local function log(msg) print("[IcarusVanillaPlus_BoxSorting] " .. msg .. "\n") end
 for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, Fonts }) do part.log = log end
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")

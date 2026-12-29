@@ -1,6 +1,6 @@
 -- Two players and a server, with messages that take time and can get lost. A stand-in for the
 -- game, so it can't prove anything about the real one. Run: lua5.4 tests/share_test.lua
-package.path = "IcarusDumpBox/Scripts/?.lua;" .. package.path
+package.path = "IcarusVanillaPlus_BoxSorting/Scripts/?.lua;" .. package.path
 
 local function str(s) return { ToString = function() return s end } end
 FText, FName = str, str
@@ -29,9 +29,9 @@ local function game()
     return g
 end
 
-local FILE = "IcarusDumpBox_boxes_P.txt"
+local FILE = "IcarusVanillaPlus_BoxSorting_boxes_P.txt"
 os.remove(FILE)
-local server = game(); server.store.folder = "IcarusDumpBox"; server.server.start()
+local server = game(); server.store.folder = "IcarusVanillaPlus_BoxSorting"; server.server.start()
 local queue, now, lose = {}, 0, false
 local function player()
     local p = game(); p.client.start()
@@ -77,7 +77,7 @@ eq(b.see(), "x y" .. string.rep("z", 21) .. "/normal", "the server checks what i
 a.client.forget(); eq(a.see(), nil, "forgotten with the world"); run(3); eq(a.see(), b.see(), "asked again")
 for _, l in ipairs(server.log) do checks = checks + 1; if l:find("error") then error(l) end end
 
-server = game(); server.store.folder = "IcarusDumpBox"; server.server.start()
+server = game(); server.store.folder = "IcarusVanillaPlus_BoxSorting"; server.server.start()
 a.client.forget(); run(3); eq(a.see(), b.see(), "kept after a server restart")
 os.remove(FILE)
 io.write(checks, " checks passed\n")

@@ -1,6 +1,6 @@
 -- Runs the whole mod against a small stand-in for the game. It can't prove anything about the
 -- real game. Run from the repository's folder: lua5.4 tests/box_test.lua
-local SCRIPTS = "IcarusDumpBox/Scripts/"
+local SCRIPTS = "IcarusVanillaPlus_BoxSorting/Scripts/"
 package.path = SCRIPTS .. "?.lua;" .. package.path
 
 local objects, nextId, logs, notify, hooks = {}, 0, {}, {}, {}
@@ -246,7 +246,7 @@ local function point(at)
 end
 local function click(w, text) button(w, text).checked = true; step(2) end
 
-local FILE, OLD_FILE = "IcarusDumpBox_boxes_Test_1.txt", "IcarusDumpBox/boxes_Test_1.txt"
+local FILE, OLD_FILE = "IcarusVanillaPlus_BoxSorting_boxes_Test_1.txt", "IcarusVanillaPlus_BoxSorting/boxes_Test_1.txt"
 local function read(p) local f = io.open(p, "rb"); if not f then return nil end local d = f:read("a"); f:close(); return d end
 os.remove(FILE)
 local checks = 0
@@ -541,26 +541,27 @@ closeChest(s); serverHasMod = true; step(12)
 -- Files from the version before sorting still load. A damaged file is never overwritten.
 local file = io.open(FILE, "wb"); file:write("BP_Wood_Crate_C\t1.0\t2.0\t3.0\tsorted\tmy sorted box\n"); file:close()
 package.loaded.store = nil
-local Store = require("store"); Store.folder = "IcarusDumpBox"
+local Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
 local old = Store.get("Test:1", { class = "BP_Wood_Crate_C", x = 1, y = 2, z = 3 })
 check(old.label == "my sorted box" and old.type == "sorted" and old.auto and not old.rest and not old.items, "old file read")
--- Files that earlier versions kept in the mod's folder are moved out, also one left by a crash.
+-- Files from earlier versions are moved: from the mod's folder, left by a crash, or named after
+-- the mod's earlier folder.
 local kept = read(FILE)
-for _, from in ipairs({ OLD_FILE, OLD_FILE .. ".new", FILE .. ".new" }) do
+for _, from in ipairs({ OLD_FILE, OLD_FILE .. ".new", FILE .. ".new", "IcarusDumpBox_boxes_Test_1.txt" }) do
     os.remove(FILE); file = io.open(from, "wb"); file:write(kept); file:close()
     package.loaded.store = nil
-    Store = require("store"); Store.folder = "IcarusDumpBox"
+    Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
     eq(Store.get("Test:1", { class = "BP_Wood_Crate_C", x = 1, y = 2, z = 3 }).label, "my sorted box", "read from " .. from)
     eq(read(FILE), kept, "moved out"); eq(read(from), nil, "the old one is gone")
 end
 file = io.open(OLD_FILE, "wb"); file:write("older"); file:close()
 package.loaded.store = nil
-Store = require("store"); Store.folder = "IcarusDumpBox"
+Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
 eq(Store.get("Test:1", { class = "BP_Wood_Crate_C", x = 1, y = 2, z = 3 }).label, "my sorted box", "the kept file wins")
 eq(read(OLD_FILE), "older", "the other one is left alone"); os.remove(OLD_FILE)
 file = io.open(FILE, "wb"); file:write("nonsense\n"); file:close()
 package.loaded.store = nil
-Store = require("store"); Store.folder = "IcarusDumpBox"
+Store = require("store"); Store.folder = "IcarusVanillaPlus_BoxSorting"
 check(not pcall(Store.set, "Test:1", { class = "A", x = 0, y = 0, z = 0 }, { label = "x", type = "input" }), "damaged file refused")
 eq(read(FILE), "nonsense\n", "damaged file left alone")
 os.remove(FILE)

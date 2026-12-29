@@ -1,4 +1,4 @@
--- Remembers what is set for each box, in IcarusDumpBox_boxes_<prospect>.txt in ue4ss\Mods on
+-- Remembers what is set for each box, in IcarusVanillaPlus_BoxSorting_boxes_<prospect>.txt in ue4ss\Mods on
 -- the server (keep.lua). No game calls here.
 --
 -- box: { class, x, y, z, id }, see Box.identity. Places are in the game's centimetres. A box with

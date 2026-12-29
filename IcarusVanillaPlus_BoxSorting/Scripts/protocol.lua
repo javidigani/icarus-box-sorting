@@ -14,6 +14,8 @@
 --   close           the player closed the box
 --   sort            sort now
 
+-- NAME is the mod's earlier folder name. It stays, so that a player and a server can have versions
+-- from before and after the folder was renamed.
 local Protocol = { NAME = "IcarusDumpBox" }
 
 -- id: comes back in the answer.
