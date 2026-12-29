@@ -1,10 +1,11 @@
--- Remembers what is set for each box, in boxes_<prospect>.txt in the mod's folder on the
--- server. No game calls here.
+-- Remembers what is set for each box, in IcarusDumpBox_boxes_<prospect>.txt in ue4ss\Mods on
+-- the server (keep.lua). No game calls here.
 --
 -- box: { class, x, y, z, id }, see Box.identity. Places are in the game's centimetres. A box with
 -- another id than the saved one is a new box in an old one's place, so nothing is set for it yet.
 
 local Protocol = require("protocol")
+local Keep = require("keep")
 
 local Store = { log = function(_) end, folder = "." }
 
@@ -28,7 +29,8 @@ function Store.clean(label)
 end
 
 local function fileName(prospect)
-    return Store.folder .. "/boxes_" .. prospect:gsub("[^%w_-]", "_") .. ".txt"
+    local name = "boxes_" .. prospect:gsub("[^%w_-]", "_") .. ".txt"
+    return Keep.path(Store.folder, name), Store.folder .. "/" .. name
 end
 
 -- Lines from before sorting existed end after the label, and older ones have no id.
@@ -45,9 +47,9 @@ local function parse(line)
     return b
 end
 
-local function load(name)
-    -- A crash while saving can leave only the new file.
-    local file = io.open(name, "rb") or io.open(name .. ".new", "rb")
+local function load(name, old)
+    name = Keep.find(name, old) or name
+    local file = io.open(name, "rb")
     if not file then return {} end
     local data = file:read("a")
     file:close()

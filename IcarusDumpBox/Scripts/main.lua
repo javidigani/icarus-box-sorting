@@ -29,6 +29,8 @@ local function log(msg) print("[IcarusDumpBox] " .. msg .. "\n") end
 for _, part in ipairs({ Tracker, UI, Store, Panel, Items, Sounds, LookAt, Contents, Client, Server, Sorter, Fonts }) do part.log = log end
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
+local Keep = require("keep")
+Keep.log = log
 Store.folder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "."
 
 local valid = UI.valid
