@@ -8,7 +8,7 @@ A backpack and five crates. Put loot in the input box, close it, and watch each 
 
 GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file that needs no internet connection.
 
-The items, drawings, stack size of 100 and 6 slots per box are samples. The names are always shown on the crates here, while the game shows them only when you point at a box from close by.
+The items, the stack size of 100 and the 6 slots per box are samples. The pictures of the items, the crate and the room come from screenshots of the game, and the windows are redrawn. The game pictures belong to the makers of Icarus and are not covered by this repository's license. The names are always shown on the crates here, while the game shows them only when you point at a box from close by.
 
 The page contains the fonts Oxanium and Saira, which are under the [SIL Open Font License 1.1](https://openfontlicense.org) and not under this repository's license.
 
