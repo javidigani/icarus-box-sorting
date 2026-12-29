@@ -173,7 +173,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `Scripts/sorter.lua`, `Scripts/contents.lua` | Sorting, and reading what is in a box |
 | `Scripts/tracker.lua` | Keeps track of boxes and windows without repeated scans |
 | `docs/` | Simulation of the rules, an early sketch and the server steps, see [docs/README.md](docs/README.md) |
-| `.github/` | Makes a draft release with the mod's zip, started by hand from the Actions tab |
+| `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 | `tests/` | Tests against a stand-in for the game: run `lua5.4 tests/box_test.lua` and `lua5.4 tests/share_test.lua` from the repository's folder |
 
 Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, in single player with small wood crates.
