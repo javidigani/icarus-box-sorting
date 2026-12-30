@@ -1,5 +1,9 @@
 Labels, box types and automatic sorting for crates and other storage.
 
+## Changes
+
+- Input boxes now find sorted boxes within 50 m instead of 30 m.
+
 ## Install
 
 The easiest way is the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases).
