@@ -204,7 +204,7 @@ local function resultText(result)
     if result == "waiting" then return "Only the type changed. SORT NOW moves what is already in here." end
     if result == "stopped" then return "Sorting stopped. UE4SS.log says why." end
     local moved, stayed = result:match("^(%d+),(%d+)$")
-    if not moved then return "Goes to sorted boxes within 30 m." end
+    if not moved then return "Goes to sorted boxes within 50 m." end
     return string.format("Last sort: %s %s moved, %s stayed", moved, moved == "1" and "stack" or "stacks", stayed)
 end
 

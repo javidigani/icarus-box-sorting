@@ -141,7 +141,7 @@ local function holds(a)
     for _, s in ipairs(a.inv.list) do if s.item then t[#t + 1] = s.item .. s.n end end
     return table.concat(t, " ")
 end
-local NEW = function() return actor(crateClass, 220), actor(crateClass, 400), actor(crateClass, 5000) end
+local NEW = function() return actor(crateClass, 220), actor(crateClass, 5000), actor(crateClass, 5200) end
 local crate, buffalo, crate2, near, far = actor(crateClass, 100), actor(otherClass, 0)
 local function add(a, list) a.inv.list = list or {}; for i = #a.inv.list + 1, 8 do a.inv.list[i] = slot() end end
 local prospect = "Test:1"
@@ -435,7 +435,7 @@ local n = #played; click(column, "SORT WHEN I CLOSE THIS BOX"); eq(#played, n + 
 eq(holds(crate), "Item_Wood40 Item_Stone7", "closing doesn't sort when that is off")
 title, about = point(crate); check(about:find("^Configured as an Input Box%. SORT NOW"), "the description follows")
 s = openChest(crate); step(2); column = s.InventoryVertBox; click(column, "SORT NOW")
-eq(holds(crate), "Item_Wood30 Item_Stone7", "what doesn't fit or is out of range stays"); eq(holds(far), "Item_Stone1", "30 m only")
+eq(holds(crate), "Item_Wood30 Item_Stone7", "what doesn't fit or is out of range stays"); eq(holds(far), "Item_Stone1", "50 m only")
 local log = table.concat(logs)
 check(log:find("Item_Wood x30 (empty slots in its boxes: 0)", 1, true) and log:find("Item_Stone x7 (on no list)", 1, true), "the log says why")
 check(texts(column):find("1 stack moved, 2 stayed", 1, true), "partly moved")
