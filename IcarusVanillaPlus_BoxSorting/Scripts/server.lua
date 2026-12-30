@@ -12,7 +12,7 @@ local UI = require("ui")
 local Server = { log = function(_) end }
 
 local REQUEST = "/Game/BP/Player/BP_NetworkProxyComponentSurvival.BP_NetworkProxyComponentSurvival_C:Proxy_UpdateSignText"
-local RANGE = 3000              -- how far a sorted box may be from the input box, in centimetres
+local RANGE = 5000              -- how far a sorted box may be from the input box, in centimetres
 
 local FRESH_SECONDS = 3         -- older counts say nothing about what a player just did
 local SPOILED = "^Spoiled"      -- the game's names for what food and plants turn into
