@@ -14,29 +14,29 @@ It moves items only out of input boxes, with the game's own transfer. It does no
 
 **Status:** labels, box types and sorting work in single player. A dedicated server and playing with others have not been tried in the game yet.
 
-Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs these mods, keeps them up to date and turns each one on or off.
+Part of the **Icarus Field Kit**: the [Icarus Field Kit app](https://github.com/javidigani/icarus-field-kit) installs these mods, keeps them up to date and turns each one on or off.
 
-## Install with the mod manager (easiest)
+## Install with the Icarus Field Kit app (easiest)
 
-The mod manager is the easiest way to install the Vanilla+ mods and turn them on or off. It is a small Windows app, and it can install UE4SS for you too.
+The Icarus Field Kit app is the easiest way to install the Field Kit mods and turn them on or off. It is a small program for Windows, and it can install UE4SS for you too.
 
-1. Download [IcarusVanillaPlus-Setup.exe](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases/latest/download/IcarusVanillaPlus-Setup.exe) and run it. Windows may warn about an unknown publisher, because the app isn't signed. To run it anyway, choose **More info**, then **Run anyway**.
-2. Open **Icarus Vanilla+ Mod Manager** from the Start menu.
+1. Download [IcarusFieldKit-Setup.exe](https://github.com/javidigani/icarus-field-kit/releases/latest/download/IcarusFieldKit-Setup.exe) and run it. Windows may warn about an unknown publisher, because the app isn't signed. To run it anyway, choose **More info**, then **Run anyway**.
+2. Open **Icarus Field Kit** from the Start menu.
 3. Confirm the Icarus folder it finds, or choose the folder yourself.
-4. Close Icarus. If the manager offers to install UE4SS, do that first. Then turn on **Box Sorting** with its switch. The first time, that also installs it.
+4. Close Icarus. If the app offers to install UE4SS, do that first. Then turn on **Box Sorting** with its switch. The first time, that also installs it.
 
-If you'd rather not install the manager, its [releases page](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases/latest) also has a zip with the same app. Extract it into a folder of its own and open `Icarus Vanilla+ Mod Manager.exe`.
+If you'd rather not install the app, its [releases page](https://github.com/javidigani/icarus-field-kit/releases/latest) also has a zip with the same program. Extract it into a folder of its own and open `Icarus Field Kit.exe`.
 
-The manager looks after the mods on a player's PC. For a dedicated server, use the steps under [Dedicated server](#dedicated-server).
+The app looks after the mods on a player's PC. For a dedicated server, use the steps under [Dedicated server](#dedicated-server).
 
-If you only want this one mod, you can install it without the manager, with an AI agent or by hand:
+If you only want this one mod, you can install it without the app, with an AI agent or by hand:
 
 ## Install with an AI agent
 
 If you use an AI coding agent that can work with files on your PC (for example Claude Code), paste this prompt into it:
 
 ```text
-Install the Icarus box sorting mod from https://github.com/javidigani/icarus-vanilla-plus-box-sorting on
+Install the Icarus box sorting mod from https://github.com/javidigani/icarus-field-kit-box-sorting on
 this Windows PC, following the "Manual install" steps in its README.
 
 1. Find my Icarus install through Steam (check every Steam library folder listed in
@@ -46,12 +46,13 @@ this Windows PC, following the "Manual install" steps in its README.
    stable UE4SS v4.0.0 zip (UE4SS_v4.0.0.zip, not the zDEV one) from
    https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
    folder into Win64.
-3. Copy the IcarusVanillaPlus_BoxSorting folder from the repository into Win64\ue4ss\Mods\, keeping its
+3. Copy the IcarusFieldKit_BoxSorting folder from the repository into Win64\ue4ss\Mods\, keeping its
    enabled.txt file. If the folder is already there, copy over it and don't delete anything.
    Keep every file with "boxes_" in its name, there and in Mods: those hold my labels and
    box types.
-   If there is a folder called IcarusDumpBox, the mod's earlier name, rename it to
-   IcarusVanillaPlus_BoxSorting before copying, and remove its line from Mods\mods.txt if it has one.
+   If there is a folder called IcarusVanillaPlus_BoxSorting
+   or IcarusDumpBox, the mod's earlier names, rename it to
+   IcarusFieldKit_BoxSorting before copying, and remove its line from Mods\mods.txt if it has one.
 4. Only add new files or update this mod's own. Don't change, move or delete any existing
    game file, and don't touch my save data.
 5. Before each step, tell me what you will download or copy and where, and wait for my OK.
@@ -69,20 +70,20 @@ You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
 2. Extract `dwmapi.dll` and the `ue4ss` folder into
    `<Steam library>\steamapps\common\Icarus\Icarus\Binaries\Win64`.
    These are new files; no existing game file is changed.
-3. Copy the `IcarusVanillaPlus_BoxSorting` folder from this repository into
-   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusVanillaPlus_BoxSorting\Scripts\main.lua`.
+3. Copy the `IcarusFieldKit_BoxSorting` folder from this repository into
+   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusFieldKit_BoxSorting\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
 4. Start Icarus and load into a prospect. Open a crate, and the settings are under your inventory.
 
 ### Updating
 
-The mod manager updates the mod for you. If you installed it without the manager:
+The app updates the mod for you. If you installed it without the app:
 
-Close Icarus and replace the mod's folder with the new one. Labels, box types and lists are kept beside it, in the `IcarusVanillaPlus_BoxSorting_boxes_*.txt` files in `ue4ss\Mods`. On a dedicated server, stop the server and do the same there.
+Close Icarus and replace the mod's folder with the new one. Labels, box types and lists are kept beside it, in the `IcarusFieldKit_BoxSorting_boxes_*.txt` files in `ue4ss\Mods`. On a dedicated server, stop the server and do the same there.
 
 Earlier versions kept them in the mod's folder. If the old folder still has `boxes_*.txt` files, copy the new folder over the old one instead of deleting it first. Each file is moved out the first time you use a box in its prospect.
 
-The folder was called `IcarusDumpBox` before. If you have that one, close Icarus, rename it to `IcarusVanillaPlus_BoxSorting`, and copy the new folder over it. If `ue4ss\Mods\mods.txt` has a line for `IcarusDumpBox`, delete that line. Files in `ue4ss\Mods` that start with `IcarusDumpBox_` are renamed by the mod. If both folders are there and turned on, only the old one runs.
+The folder was called `IcarusVanillaPlus_BoxSorting` before, and `IcarusDumpBox` before that. If you have one of those, close Icarus, rename it to `IcarusFieldKit_BoxSorting`, and copy the new folder over it. If `ue4ss\Mods\mods.txt` has a line for the earlier name, delete that line. The mod renames its files in `ue4ss\Mods` that start with the earlier name. If both folders are there and turned on, only the old one runs.
 
 ### Dedicated server
 
@@ -143,15 +144,15 @@ The mod should save you some carrying, not run your base for you. Looking after 
 | Props and mission objects | Plastic Crate, Sled, Surgical Equipment, Broken Pottery, bodies, mission devices | They aren't storage for a base |
 | Gear holders | Armor stands, Tackle Box | They hold set kinds of gear in a window of their own |
 
-The list is in `IcarusVanillaPlus_BoxSorting/Scripts/box.lua`.
+The list is in `IcarusFieldKit_BoxSorting/Scripts/box.lua`.
 
 ## Uninstall
 
-Delete the `IcarusVanillaPlus_BoxSorting` folder. The labels, types and lists stay in the `IcarusVanillaPlus_BoxSorting_boxes_*.txt` files beside it, in case you come back. Delete those too if you don't need them. The items in your boxes stay where they are. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
+Delete the `IcarusFieldKit_BoxSorting` folder. The labels, types and lists stay in the `IcarusFieldKit_BoxSorting_boxes_*.txt` files beside it, in case you come back. Delete those too if you don't need them. The items in your boxes stay where they are. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
 
 ## Troubleshooting
 
-Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_BoxSorting]`.
+Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusFieldKit_BoxSorting]`.
 
 - **The window says that nothing can be set:** the server doesn't have the mod.
 - **A container has no settings:** check that it is a [supported container](#supported-containers).
@@ -164,14 +165,14 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | Path | What it does |
 | --- | --- |
 | `Scripts/main.lua` | Entry point: follows which box is open or pointed at |
-| `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
-| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar when to light this mod's icon |
+| `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under an earlier name is still turned on |
+| `Scripts/bar.lua` | Tells the optional Icarus Field Kit icon bar when to light this mod's icon |
 | `Scripts/box.lua` | The list of supported containers |
 | `Scripts/panel.lua`, `Scripts/ui.lua`, `Scripts/fonts.lua` | The settings in the container window |
 | `Scripts/items.lua`, `Scripts/sounds.lua` | The game's own item names, icons and menu sounds |
 | `Scripts/lookat.lua` | The label in the game's panel when you point at a box |
 | `Scripts/client.lua`, `Scripts/protocol.lua` | The player's half, and how it talks to the server |
-| `Scripts/server.lua`, `Scripts/store.lua` | The server's half, and saving the settings in `IcarusVanillaPlus_BoxSorting_boxes_<prospect>.txt` |
+| `Scripts/server.lua`, `Scripts/store.lua` | The server's half, and saving the settings in `IcarusFieldKit_BoxSorting_boxes_<prospect>.txt` |
 | `Scripts/keep.lua` | Keeps those files outside the mod's folder |
 | `Scripts/sorter.lua`, `Scripts/contents.lua` | Sorting, and reading what is in a box |
 | `Scripts/tracker.lua` | Keeps track of boxes and windows without repeated scans |
