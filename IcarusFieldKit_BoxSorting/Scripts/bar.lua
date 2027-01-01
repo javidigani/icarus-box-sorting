@@ -1,4 +1,4 @@
--- Tells the icon bar of Icarus Vanilla+ (IcarusVanillaPlus_ModBar) about this mod, if that mod is
+-- Tells the icon bar of Icarus Field Kit (IcarusFieldKit_ModBar) about this mod, if that mod is
 -- there: "key;showing;count". showing: 1 while the mod has something on the screen. count: goes up
 -- each time it has done something. This mod works the same without the bar.
 
